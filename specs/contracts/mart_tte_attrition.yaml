@@ -1,0 +1,37 @@
+table: mart_tte_attrition
+primary_key:
+  - trial_id
+  - step_order
+min_rows: 1
+columns:
+  trial_id:
+    type: VARCHAR
+    not_null: true
+  step_order:
+    type: INTEGER
+    not_null: true
+    min: 1
+  criterion_name:
+    type: VARCHAR
+    not_null: true
+  entities_before:
+    type: BIGINT
+    not_null: true
+    min: 0
+  entities_excluded:
+    type: BIGINT
+    not_null: true
+    min: 0
+  entities_remaining:
+    type: BIGINT
+    not_null: true
+    min: 0
+assertions:
+  - id: attrition_arithmetic
+    severity: error
+    description: "entities_before - entities_excluded must equal entities_remaining"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE entities_before - entities_excluded != entities_remaining"
+  - id: attrition_monotonic
+    severity: error
+    description: "entities_remaining must never exceed entities_before"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE entities_remaining > entities_before"

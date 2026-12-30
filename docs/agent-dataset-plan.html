@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent主導 複雑データ加工リポジトリ 技術設計・実行計画書</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --teal-border: #99f6e4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --slate-dark: #1e293b;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --sidebar-w: 272px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .brand-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      line-height: 1.4;
+      margin: 0;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 8px 10px;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-list a:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .nav-list a.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      white-space: nowrap;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 36px 44px 80px;
+      max-width: 1120px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 34px 36px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -60px;
+      top: -60px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h2 {
+      margin: 0 0 10px;
+      font-size: 27px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-lead {
+      margin: 0 0 22px;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 15px;
+      max-width: 820px;
+    }
+
+    .meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-chip {
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+
+    .meta-chip strong {
+      color: #93c5fd;
+      margin-right: 4px;
+    }
+
+    /* Section */
+    section {
+      margin-bottom: 42px;
+      scroll-margin-top: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .badge-tbd {
+      background: var(--amber-soft);
+      color: #b45309;
+      border: 1px solid var(--amber-border);
+    }
+
+    .badge-confirmed {
+      background: var(--teal-soft);
+      color: #0f766e;
+      border: 1px solid var(--teal-border);
+    }
+
+    .badge-priority1 {
+      background: var(--primary-soft);
+      color: #1d4ed8;
+      border: 1px solid var(--primary-border);
+    }
+
+    .badge-priority2 {
+      background: var(--purple-soft);
+      color: #6d28d9;
+      border: 1px solid var(--purple-border);
+    }
+
+    .badge-deferred {
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .badge-risk {
+      background: var(--rose-soft);
+      color: #be123c;
+      border: 1px solid var(--rose-border);
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h4 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card p {
+      margin: 0 0 10px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+
+    .card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .card li { margin-bottom: 5px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 16px 0;
+      border-left: 4px solid;
+      font-size: 14px;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .callout-amber {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #78350f;
+    }
+
+    .callout-blue {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+
+    .callout-teal {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: #115e59;
+    }
+
+    .callout-rose {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #881337;
+    }
+
+    /* Priority Strip */
+    .priority-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0 24px;
+    }
+
+    .priority-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .priority-card.p1 { border-top-color: var(--primary); }
+    .priority-card.p2 { border-top-color: var(--purple); }
+    .priority-card.p3 { border-top-color: #94a3b8; }
+
+    .priority-card .p-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .priority-card.p1 .p-label { color: var(--primary); }
+    .priority-card.p2 .p-label { color: var(--purple); }
+    .priority-card.p3 .p-label { color: var(--text-muted); }
+
+    .priority-card h4 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+    }
+
+    .priority-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin: 14px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      text-align: left;
+      padding: 12px 14px;
+      font-weight: 700;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text-secondary);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr.recommended-row {
+      background: #f0f9ff;
+    }
+
+    tbody td strong { color: var(--text); }
+
+    /* TBD Register Cards */
+    .tbd-card {
+      background: var(--surface);
+      border: 1px solid var(--amber-border);
+      border-left: 5px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .tbd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tbd-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--amber);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .tbd-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tbd-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .tbd-meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .tbd-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tbd-card.resolved {
+      border-color: var(--teal-border);
+      border-left-color: var(--teal);
+      opacity: 0.88;
+    }
+
+    /* Diagram Container */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+
+    .diagram-caption {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* Tabs */
+    .tabs {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin: 16px 0;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px 0;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 22px 24px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Code blocks */
+    pre {
+      background: var(--slate-dark);
+      color: #e2e8f0;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.8px;
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    p code, li code, td code {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    /* Timeline / Roadmap */
+    .roadmap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .phase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .phase-head h4 {
+      margin: 0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+    }
+
+    .deliverable-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+
+    .deliverable-box strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    /* Details / Accordion */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin: 10px 0;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    details[open] summary {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Mobile top bar */
+    .mobile-header {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .layout { display: block; }
+      .mobile-header { display: flex; }
+      .sidebar {
+        position: fixed;
+        left: -290px;
+        top: 0;
+        z-index: 40;
+        transition: left 0.2s ease;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      }
+      .sidebar.open { left: 0; }
+      .main { padding: 22px 18px 60px; }
+      .grid-2, .grid-3, .priority-grid, .tbd-meta, .phase-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .sidebar, .mobile-header, .tbd-check { display: none !important; }
+      .main { max-width: 100%; padding: 0; }
+      .card, .phase-card, .tbd-card, .diagram-box, .tabs { break-inside: avoid; box-shadow: none; }
+      .tab-panel { display: block !important; border-top: 1px solid var(--border); }
+      .tab-bar { display: none; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <strong>Agent 複雑データ加工計画書</strong>
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">目次</button>
+  </div>
+
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-tag">Technical Plan &amp; Roadmap</span>
+        <h1>Agent主導 複雑データ加工リポジトリ計画</h1>
+        <p>本番1TB医療レセプト処理に向けた Skill / Hook / Harness / Test ノウハウ構築</p>
+      </div>
+
+      <div>
+        <div class="nav-group-title">計画書セクション</div>
+        <ul class="nav-list" id="toc">
+          <li><a href="#sec-overview" class="active"><span>1. 目的・前提・優先順位</span></a></li>
+          <li><a href="#sec-tbd"><span>2. 未決定事項レジスタ</span><span class="nav-pill">要検討 3件</span></a></li>
+          <li><a href="#sec-arch"><span>3. 全体アーキテクチャ</span></a></li>
+          <li><a href="#sec-isolation"><span>4. 生データ隔離方式比較</span><span class="nav-pill">TBD-2</span></a></li>
+          <li><a href="#sec-data-tasks"><span>5. 未知データ・タスク設計</span><span class="nav-pill">改訂済</span></a></li>
+          <li><a href="#sec-testing"><span>6. ハイブリッドテスト設計</span></a></li>
+          <li><a href="#sec-agent-infra"><span>7. Skill / Hook / Harness</span></a></li>
+          <li><a href="#sec-roadmap"><span>8. 実行ロードマップ・評価</span></a></li>
+          <li><a href="#sec-scale"><span>9. 1TB移行ガードレール（後続）</span></a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <div><strong>対象環境:</strong> Python + DuckDB / SQL</div>
+        <div><strong>Agent基盤:</strong> 汎用Harness + Claude Code / Antigravity</div>
+        <div><strong>運用方針:</strong> 設計ゲート1回確認＋自律開発</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Hero Banner -->
+      <header class="hero">
+        <div class="hero-eyebrow">PoC Technical Design &amp; Execution Plan — Blind-Data Agent Engineering</div>
+        <h2>Agent主導による複雑なデータセット作成<br>ノウハウ構築リポジトリ 実行計画書</h2>
+        <p class="hero-lead">
+          将来の <strong>1TB規模 医療・健保レセプト（Claims）データ処理</strong> を見据え、生データをAgentに一切見せず「仕様書＋統計情報のみ」で複雑なデータ加工パイプラインを自律実装・検証するための <strong>Skill / Hook / Harness / Test設計</strong> の体系的ノウハウを獲得する計画。
+        </p>
+        <div class="meta-chips">
+          <div class="meta-chip"><strong>本番想定</strong> 1TB 医療・健保レセプト系</div>
+          <div class="meta-chip"><strong>初回PoCデータ</strong> USAspending実データ難読化（200〜500MB）</div>
+          <div class="meta-chip"><strong>技術スタック</strong> Python + DuckDB / SQL</div>
+          <div class="meta-chip"><strong>自律制御</strong> 設計フェーズのみ人間確認 → 以後完全自律</div>
+          <div class="meta-chip"><strong>評価方針</strong> ハイブリッド検証（Hidden実データ突合＋正解なし検算）</div>
+        </div>
+      </header>
+
+      <!-- Section 1: Overview & Priorities -->
+      <section id="sec-overview">
+        <div class="section-header">
+          <span class="section-num">1</span>
+          <h3>目的・制約条件・開発優先順位</h3>
+          <span class="badge badge-confirmed">合意済み方針</span>
+        </div>
+
+        <p>
+          本リポジトリ構築の主目的は「特定データセットの完成」そのものではなく、<strong>未知の複雑な集計仕様とブラインドデータ環境において、Agentが安定して高品質なデータ加工コードを生み出せる仕組み（Skill / Hook / Harness / Test）を確立すること</strong>にある。
+        </p>
+
+        <div class="priority-grid">
+          <div class="priority-card p1">
+            <div class="p-label">Priority 1 — 最優先（Phase 1）</div>
+            <h4>複雑集計が完走する基盤の構築</h4>
+            <p>
+              まずは「どの仕組みが一番効くか」の比較は行わず、<strong>Agentが複雑な集計をブラインド環境で自律実装・検証し切れる状態</strong>を Skill / Hook / Harness / Test 一式で成立させる。
+            </p>
+          </div>
+          <div class="priority-card p2">
+            <div class="p-label">Priority 2 — 次段階（Phase 2）</div>
+            <h4>比較評価による有効要素の特定</h4>
+            <p>
+              動作確立後に、Baseline（素のAgent）や設定差分による<strong>比較実験（アブレーション）</strong>を実施し、どの Hook / Skill / Harness が失敗削減に真に効いているかを特定する。
+            </p>
+          </div>
+          <div class="priority-card p3">
+            <div class="p-label">Priority 3 — 後回し・発展（Phase 3）</div>
+            <h4>1TB本番向けスケール制約の強制</h4>
+            <p>
+              厳格メモリ上限・ディスクスピル・EXPLAIN検査・分散DWH移植性など1TB固有の性能保証は重要だが、<strong>複雑集計ノウハウ獲得を優先し後段で追加</strong>する。
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>必須条件（プロジェクトの4本柱）</h4>
+            <ul>
+              <li><strong>Agent主導の高速度開発：</strong>大規模実装で都度承認を求めない。<strong>設計フェーズのみ人間が1回確認</strong>し、以降の実装・テスト・自己修正は完全自律で完走させる。</li>
+              <li><strong>ブラインドデータ開発：</strong>本番のセキュリティ・サイズ制約を再現し、Agentは実データ行を一切読めない。仕様書と集計済み統計情報のみ参照可能とする。</li>
+              <li><strong>知識汚染のない能力評価：</strong>公開済みの有名集計タスクはAgentが記憶・参照できるため不可。未知データ×未知の複雑仕様で真の実装力を測る。</li>
+              <li><strong>現実的なPoC規模：</strong>検証データは数百MB（200〜500MB）とし、ローカルでの高速な試行錯誤と本番構造の再現性を両立する。</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>医療・健保レセプト（本番1TB）固有の複雑性</h4>
+            <p>本番データ処理でAgentが最もつまずきやすい構造的難所を、今回の検証で確実に攻略する。</p>
+            <ul>
+              <li><strong>赤黒訂正・遅着修正：</strong>元請求の取消・差戻し・再請求レコードから「ある基準時点での有効行」を解決する処理。</li>
+              <li><strong>加入期間の連結・ウォッシュアウト：</strong>複数レコードの加入期間を許容ギャップ（例：30日以内）で統合し、継続加入条件や既往歴除外を判定。</li>
+              <li><strong>エピソード集約・階層コード：</strong>入院・外来・処方を時間窓で束ね、ICD/ATC相当の階層コードと優先順位ルールで代表分類を決定。</li>
+              <li><strong>多対多結合・キー偏り・欠損：</strong>患者単位のロングテール偏りや結合による行爆発（Fan-out）を防ぎつつ正確に集計する設計。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Open Decisions / TBD Register -->
+      <section id="sec-tbd">
+        <div class="section-header">
+          <span class="section-num">2</span>
+          <h3>未決定事項・今後の検討課題レジスタ（TBD Register）</h3>
+          <span class="badge badge-tbd">方針未定 3件 / 1件方針転換確定</span>
+        </div>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">このセクションの役割</div>
+          ヒアリング時点で<strong>ユーザー側の方針が未確定／判断保留となった項目</strong>を明示的に記録している。TBD-1は議論を経て<strong>「公開実データ（初回はUSAspending）の難読化＋独自仕様」</strong>へ方針転換・確定した。残り3項目（TBD-2〜4）は仮採用案を置きつつ、実装着手前やフェーズ移行時に必ず見直し・最終決定を行うこと。
+        </div>
+
+        <!-- TBD-1 (Direction Confirmed) -->
+        <div class="tbd-card resolved" id="tbd-1">
+          <div class="tbd-header">
+            <div class="tbd-title">
+              <span class="tbd-id" style="background:var(--teal);">TBD-1</span>
+              代用データセットの選定アプローチ
+              <span class="badge badge-confirmed">方針確定（詳細抽出範囲のみPhase 0確認）</span>
+            </div>
+            <label class="tbd-check">
+              <input type="checkbox" data-tbd="tbd-1" checked onchange="toggleTbd(this)" /> 方針決定済み
+            </label>
+          </div>
+          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:14px;">
+            <strong>決定事項：</strong> 合成データではなく、<strong>公開実データの難読化＋100%独自複雑仕様＋エンティティIDハッシュ分割（Dev/Hidden）</strong>を採用する。合成データでは実データ特有の予想外ノイズ・相関・偏りを再現しきれないため。初回データセットは <strong>USAspending（米国連邦契約トランザクション実データ）</strong>を第一候補とする。
+          </p>
+          <div class="tbd-meta">
+            <div>
+              <div class="tbd-meta-label">採用方針</div>
+              <strong>USAspending実データ（難読化）</strong><br>
+              期間・省庁を絞って200〜500MBを抽出し、テーブル名・列名・コード値を機械的に難読化。IDハッシュで50% Dev / 50% Hiddenに分割。
+            </div>
+            <div>
+              <div class="tbd-meta-label">汚染防止とGSDM仕様の扱い</div>
+              USAspendingの公式仕様書（Data Dictionary / GSDM）の<strong>厳密なカラム定義をAgentへ完全提供する</strong>ことが絶対前提。そのうえで「①公式列名＋GSDM定義をそのまま使い独自TTE仕様で汚染防止」か「②GSDM定義文は完全保持し列名・コード記号だけ1対1置換」かをPhase 0で最終選択する。
+            </div>
+            <div>
+              <div class="tbd-meta-label">Phase 0での残確認事項</div>
+              対象年度・抽出テーブル（Prime Contracts / Subawards / 改定履歴付きマスタ等）と、難読化マッピング規則の最終確定。
+            </div>
+          </div>
+        </div>
+
+        <!-- TBD-2 -->
+        <div class="tbd-card" id="tbd-2">
+          <div class="tbd-header">
+            <div class="tbd-title">
+              <span class="tbd-id">TBD-2</span>
+              生データ隔離・統計情報提供インターフェースの実現方式
+            </div>
+            <label class="tbd-check">
+              <input type="checkbox" data-tbd="tbd-2" onchange="toggleTbd(this)" /> 方針決定済みとしてマーク
+            </label>
+          </div>
+          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:14px;">
+            <strong>現状のステータス：</strong> 各方式（Hook論理隔離／物理隔離＋事前統計のみ／物理隔離＋安全統計CLI）の違いとトレードオフが未整理のため判断保留。→ <a href="#sec-isolation">セクション4で詳細比較を解説</a>。
+          </p>
+          <div class="tbd-meta">
+            <div>
+              <div class="tbd-meta-label">本計画の仮採用案</div>
+              <strong>段階導入方式</strong><br>
+              Phase 1前半は「Hook論理隔離＋事前プロファイルJSON＋検証ランナー」で高速着工し、後半〜Phase 2で「OS権限/コンテナ物理隔離＋安全な統計CLI」へ強化。
+            </div>
+            <div>
+              <div class="tbd-meta-label">他の検討候補</div>
+              ① 最初からDocker/OS別ユーザーで完全物理隔離する<br>
+              ② 統計CLIは作らず「事前配布プロファイルJSONのみ」に限定し本番制約を厳格再現する
+            </div>
+            <div>
+              <div class="tbd-meta-label">判断基準・決定タイミング</div>
+              <strong>Phase 0〜1初期</strong>に決定。本番環境でAgentに「追加の統計クエリ発行」が許されるか（事前統計のみか）の運用ルール確認が必要。
+            </div>
+          </div>
+        </div>
+
+        <!-- TBD-3 -->
+        <div class="tbd-card" id="tbd-3">
+          <div class="tbd-header">
+            <div class="tbd-title">
+              <span class="tbd-id">TBD-3</span>
+              評価用タスクの粒度・構成（段階タスク vs 単一大型 vs 問題集）
+            </div>
+            <label class="tbd-check">
+              <input type="checkbox" data-tbd="tbd-3" onchange="toggleTbd(this)" /> 方針決定済みとしてマーク
+            </label>
+          </div>
+          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:14px;">
+            <strong>現状のステータス：</strong> 全体の粒度（4段階 vs 単一大型 vs 問題集）は仮採用のまま継続検討。ただし<strong>Phase 1に組み込む複雑さの切り口として「①時点有効マスタ（SCD Type 2）＋ID名寄せ」「②仕様書と実データ統計の意図的矛盾検知」「③Point-in-Time未来情報リーク防止」の3点を追加採用確定</strong>。→ <a href="#sec-data-tasks">セクション5で詳細を記載</a>。
+          </p>
+          <div class="tbd-meta">
+            <div>
+              <div class="tbd-meta-label">本計画の仮採用案（改訂済）</div>
+              <strong>段階的4レベル構成（L1〜L4）＋追加3軸統合</strong><br>
+              L1（訂正・結合＋SCD2/名寄せ）→ L2（区間・コホート＋仕様矛盾検知）→ L3（エピソード・月次＋Point-in-Time）→ L4（仕様変更）。
+            </div>
+            <div>
+              <div class="tbd-meta-label">他の検討候補</div>
+              ① 単一の大型エンドツーエンドDAG仕様（10〜15指標を一括構築）<br>
+              ② 独立した6〜10問のベンチマーク問題集（統計的成功率の比較重視）
+            </div>
+            <div>
+              <div class="tbd-meta-label">判断基準・決定タイミング</div>
+              <strong>Phase 1着手前</strong>にL1〜L2から開始し、L3の完走難度を見てL4追加やPhase 2用の問題数拡張を判断する。
+            </div>
+          </div>
+        </div>
+
+        <!-- TBD-4 -->
+        <div class="tbd-card" id="tbd-4">
+          <div class="tbd-header">
+            <div class="tbd-title">
+              <span class="tbd-id">TBD-4</span>
+              「未知の仕様書」と「正解実装（Oracle）」の作成主体・汚染防止運用
+            </div>
+            <label class="tbd-check">
+              <input type="checkbox" data-tbd="tbd-4" onchange="toggleTbd(this)" /> 方針決定済みとしてマーク
+            </label>
+          </div>
+          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:14px;">
+            <strong>現状のステータス：</strong> 具体的な作成体制・運用アイデアなし。同じAgent文脈で問題と解答を作ると自己汚染（答えを知った状態での評価）が起きるため設計が必要。
+          </p>
+          <div class="tbd-meta">
+            <div>
+              <div class="tbd-meta-label">本計画の仮採用案</div>
+              <strong>分離セッション作成＋人間監修（将来パラメトリック化）</strong><br>
+              開発用Agentとは完全に別セッション/別リポの「問題作成Agent＋人間レビュー」で仕様・Oracleを作成し隔離配置。Phase 2向けにシード駆動の自動ルール生成も検討。
+            </div>
+            <div>
+              <div class="tbd-meta-label">他の検討候補</div>
+              ① 人間が仕様書・正解SQL/Pythonを手書き管理（最も純粋だが工数大）<br>
+              ② 最初からパラメトリック仕様ジェネレータを構築し毎回ルール/閾値を自動生成
+            </div>
+            <div>
+              <div class="tbd-meta-label">判断基準・決定タイミング</div>
+              <strong>Phase 1のタスク仕様作成前</strong>に決定。仕様作成に割ける人間工数と、「開発Agentに一切見せない隔離手順」の運用しやすさで判断。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Architecture & Autonomous Loop -->
+      <section id="sec-arch">
+        <div class="section-header">
+          <span class="section-num">3</span>
+          <h3>全体アーキテクチャ &amp; 設計ゲート型自律開発フロー</h3>
+        </div>
+
+        <p>
+          本リポジトリは、<strong>Agentが自由に編集・実行できる「Agent Workspace」</strong>と、<strong>Agentから不可視の「Isolated Vault（生データ・正解実装・Hidden評価）」</strong>を明確に分離し、その間を<strong>「Harness（安全境界）」</strong>が仲介する3層構造をとる。
+        </p>
+
+        <!-- SVG 1: System Architecture -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 410" width="100%" height="auto" role="img" aria-label="3層システムアーキテクチャ図">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+              </marker>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+              </marker>
+            </defs>
+
+            <!-- Zone 1: Isolated Vault -->
+            <rect x="14" y="18" width="270" height="374" rx="14" fill="#fff1f2" stroke="#fda4af" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="32" y="46" font-size="14" font-weight="700" fill="#be123c">Isolated Vault（Agent不可視）</text>
+            <text x="32" y="64" font-size="11.5" fill="#9f1239">OS権限 / コンテナ / 別リポで隔離</text>
+
+            <rect x="30" y="82" width="238" height="68" rx="9" fill="#ffffff" stroke="#fecdd3" stroke-width="1.5"/>
+            <text x="44" y="105" font-size="13" font-weight="700" fill="#0f172a">難読化実データ (200-500MB)</text>
+            <text x="44" y="123" font-size="11.5" fill="#475569">・USAspending実データの難読化版</text>
+            <text x="44" y="139" font-size="11.5" fill="#475569">・IDハッシュでDev / Hidden 50:50分割</text>
+
+            <rect x="30" y="164" width="238" height="68" rx="9" fill="#ffffff" stroke="#fecdd3" stroke-width="1.5"/>
+            <text x="44" y="187" font-size="13" font-weight="700" fill="#0f172a">正解実装（Oracle）</text>
+            <text x="44" y="205" font-size="11.5" fill="#475569">・独立作成した基準SQL/Python</text>
+            <text x="44" y="221" font-size="11.5" fill="#475569">・Hiddenデータ上の正解出力生成</text>
+
+            <rect x="30" y="246" width="238" height="60" rx="9" fill="#ffffff" stroke="#fecdd3" stroke-width="1.5"/>
+            <text x="44" y="269" font-size="13" font-weight="700" fill="#0f172a">Hidden評価テストスイート</text>
+            <text x="44" y="287" font-size="11.5" fill="#475569">・数値完全一致 / 境界ケース採点</text>
+
+            <rect x="30" y="320" width="238" height="54" rx="9" fill="#ffe4e6" stroke="#fda4af" stroke-width="1.5"/>
+            <text x="44" y="343" font-size="12" font-weight="700" fill="#9f1239">直接Read / ls / SQL直叩き禁止</text>
+            <text x="44" y="360" font-size="11" fill="#be123c">生レコードの露出を仕組みで遮断</text>
+
+            <!-- Zone 2: Harness Boundary -->
+            <rect x="320" y="18" width="276" height="374" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+            <text x="338" y="46" font-size="14" font-weight="700" fill="#1d4ed8">Harness / 安全境界レイヤ</text>
+            <text x="338" y="64" font-size="11.5" fill="#1e40af">ツール非依存CLI + Hookガードレール</text>
+
+            <rect x="336" y="82" width="244" height="66" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="350" y="105" font-size="13" font-weight="700" fill="#0f172a">プロファイリング / 統計CLI</text>
+            <text x="350" y="123" font-size="11.5" fill="#475569">・profile.json 生成（NULL率/分位点）</text>
+            <text x="350" y="139" font-size="11.5" fill="#475569">・k匿名化（n&lt;10マスク）集計のみ返却</text>
+
+            <rect x="336" y="162" width="244" height="68" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="350" y="185" font-size="13" font-weight="700" fill="#0f172a">ブラインド実行・検証ランナー</text>
+            <text x="350" y="203" font-size="11.5" fill="#475569">・AgentコードをVault側データで実行</text>
+            <text x="350" y="219" font-size="11.5" fill="#475569">・統計サマリ・合否・エラー型のみ返却</text>
+
+            <rect x="336" y="244" width="244" height="62" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="350" y="267" font-size="13" font-weight="700" fill="#0f172a">Hooks（Pre/Post/Stop）</text>
+            <text x="350" y="285" font-size="11.5" fill="#475569">・Vault参照遮断 / Design承認ゲート</text>
+            <text x="350" y="300" font-size="11.5" fill="#475569">・テスト改ざん防止 / 自動Lint</text>
+
+            <rect x="336" y="320" width="244" height="54" rx="9" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
+            <text x="350" y="342" font-size="12" font-weight="700" fill="#1e3a8a">監査ログ &amp; 実験トラッカー</text>
+            <text x="350" y="359" font-size="11" fill="#1e40af">ターン数・エラー種別・試行履歴を自動記録</text>
+
+            <!-- Zone 3: Agent Workspace -->
+            <rect x="632" y="18" width="334" height="374" rx="14" fill="#f0fdfa" stroke="#5eead4" stroke-width="2"/>
+            <text x="650" y="46" font-size="14" font-weight="700" fill="#0f766e">Agent Workspace（可視・編集可）</text>
+            <text x="650" y="64" font-size="11.5" fill="#115e59">Coding Agent + Subagents の作業領域</text>
+
+            <rect x="648" y="82" width="302" height="62" rx="9" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+            <text x="662" y="105" font-size="13" font-weight="700" fill="#0f172a">入力ドキュメント（仕様＋統計）</text>
+            <text x="662" y="123" font-size="11.5" fill="#475569">・未知集計仕様書 (spec.md) / スキーマ定義</text>
+            <text x="662" y="138" font-size="11.5" fill="#475569">・事前プロファイル (profile.json)</text>
+
+            <rect x="648" y="158" width="302" height="62" rx="9" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+            <text x="662" y="181" font-size="13" font-weight="700" fill="#0f172a">AGENTS.md &amp; Skills</text>
+            <text x="662" y="199" font-size="11.5" fill="#475569">・spec-to-design / blind-sql-pipeline</text>
+            <text x="662" y="214" font-size="11.5" fill="#475569">・synthetic-edge-testing / stat-driven-debug</text>
+
+            <rect x="648" y="234" width="302" height="66" rx="9" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+            <text x="662" y="257" font-size="13" font-weight="700" fill="#0f172a">成果物：設計書 &amp; DuckDBパイプライン</text>
+            <text x="662" y="275" font-size="11.5" fill="#475569">・design.md（人間レビュー対象）</text>
+            <text x="662" y="291" font-size="11.5" fill="#475569">・pipelines/*.sql, *.py（モジュール分割）</text>
+
+            <rect x="648" y="314" width="302" height="60" rx="9" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+            <text x="662" y="337" font-size="13" font-weight="700" fill="#0f172a">仕様ベース自己検証テスト群</text>
+            <text x="662" y="355" font-size="11.5" fill="#475569">・合成境界マイクロデータ（0〜100行）</text>
+            <text x="662" y="370" font-size="11.5" fill="#475569">・不変条件テスト / Metamorphicテスト</text>
+
+            <!-- Arrows -->
+            <line x1="268" y1="115" x2="334" y2="115" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="268" y1="196" x2="334" y2="196" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="580" y1="115" x2="646" y2="115" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+            <line x1="646" y1="266" x2="582" y2="200" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+            <line x1="580" y1="212" x2="646" y2="335" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+            <line x1="646" y1="282" x2="582" y2="282" stroke="#e11d48" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+          </svg>
+          <div class="diagram-caption">図1：Isolated Vault（生データ・正解隔離）× Harness（安全境界）× Agent Workspace の3層アーキテクチャ</div>
+        </div>
+
+        <!-- SVG 2: Workflow with Design Gate -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 205" width="100%" height="auto" role="img" aria-label="設計ゲート付き自律開発フロー図">
+            <defs>
+              <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+            </defs>
+
+            <!-- Step 1 -->
+            <rect x="12" y="34" width="152" height="96" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+            <text x="24" y="56" font-size="11" font-weight="700" fill="#64748b">STEP 1（自動）</text>
+            <text x="24" y="76" font-size="13" font-weight="700" fill="#0f172a">仕様・統計読解</text>
+            <text x="24" y="96" font-size="11" fill="#475569">spec.md + profile.json</text>
+            <text x="24" y="112" font-size="11" fill="#475569">→ design.md 自動作成</text>
+
+            <!-- Step 2: Human Gate -->
+            <rect x="194" y="24" width="176" height="116" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+            <text x="208" y="47" font-size="11" font-weight="800" fill="#b45309">STEP 2（唯一の人間確認）</text>
+            <text x="208" y="68" font-size="13.5" font-weight="700" fill="#78350f">Design Gate レビュー</text>
+            <text x="208" y="88" font-size="11" fill="#92400e">・Grain / 結合キー確認</text>
+            <text x="208" y="104" font-size="11" fill="#92400e">・境界条件・曖昧点解消</text>
+            <text x="208" y="120" font-size="11" fill="#92400e">・承認フラグ発行で次工程へ</text>
+
+            <!-- Autonomous Loop Frame -->
+            <rect x="396" y="12" width="388" height="178" rx="14" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="412" y="34" font-size="11.5" font-weight="800" fill="#0f766e">完全自律ループ（人間の都度承認なし・最大N回で自己修正）</text>
+
+            <!-- Step 3 -->
+            <rect x="412" y="48" width="166" height="84" rx="9" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
+            <text x="424" y="69" font-size="11" font-weight="700" fill="#0d9488">STEP 3（自律）</text>
+            <text x="424" y="88" font-size="12.5" font-weight="700" fill="#0f172a">実装＋合成境界テスト</text>
+            <text x="424" y="106" font-size="11" fill="#475569">CTE分割SQL＋マイクロ</text>
+            <text x="424" y="121" font-size="11" fill="#475569">エッジケース・不変条件実装</text>
+
+            <!-- Step 4 -->
+            <rect x="604" y="48" width="166" height="84" rx="9" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
+            <text x="616" y="69" font-size="11" font-weight="700" fill="#0d9488">STEP 4（自律）</text>
+            <text x="616" y="88" font-size="12.5" font-weight="700" fill="#0f172a">ブラインド検証＆修正</text>
+            <text x="616" y="106" font-size="11" fill="#475569">Vault実行→統計検算</text>
+            <text x="616" y="121" font-size="11" fill="#475569">異常・失敗を仮説修正</text>
+
+            <!-- Loop back arrow -->
+            <path d="M 687 132 L 687 166 L 495 166 L 495 134" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#wf-arrow)"/>
+            <text x="530" y="160" font-size="11" font-weight="600" fill="#0f766e">失敗・統計異常・レビュー指摘時に自動修正</text>
+
+            <!-- Step 5 -->
+            <rect x="814" y="34" width="154" height="96" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+            <text x="826" y="56" font-size="11" font-weight="700" fill="#1d4ed8">STEP 5（最終評価）</text>
+            <text x="826" y="76" font-size="13" font-weight="700" fill="#0f172a">Hidden採点＆報告</text>
+            <text x="826" y="96" font-size="11" fill="#1e40af">Oracle出力突合スコア</text>
+            <text x="826" y="112" font-size="11" fill="#1e40af">実行レポート・PR出力</text>
+
+            <!-- Connectors -->
+            <line x1="164" y1="82" x2="192" y2="82" stroke="#475569" stroke-width="2" marker-end="url(#wf-arrow)"/>
+            <line x1="370" y1="82" x2="410" y2="82" stroke="#475569" stroke-width="2" marker-end="url(#wf-arrow)"/>
+            <line x1="578" y1="88" x2="602" y2="88" stroke="#475569" stroke-width="2" marker-end="url(#wf-arrow)"/>
+            <line x1="770" y1="82" x2="812" y2="82" stroke="#475569" stroke-width="2" marker-end="url(#wf-arrow)"/>
+          </svg>
+          <div class="diagram-caption">図2：設計フェーズ（STEP 2）のみ人間が1回確認し、以降の実装〜自己修正〜検証を完全自律化する運用フロー</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>Design Gate（STEP 2）で人間が確認すべき5項目</h4>
+            <p>「複雑な集計」の致命的バグの大半は実装ミスではなく<strong>仕様解釈のズレ</strong>から生じる。ここだけ人間が5分で押さえることで後続の自律ループ精度が劇的に上がる。</p>
+            <ul>
+              <li><strong>出力Grain（粒度）：</strong>1行が何を表すか（患者単位／患者×月／エピソード単位）</li>
+              <li><strong>有効レコード解決ルール：</strong>赤黒訂正・重複時の優先順位・基準日の解釈</li>
+              <li><strong>境界条件の定義：</strong>以上/より大きい（<code>&gt;=</code> vs <code>&gt;</code>）、同日イベントの扱い、NULLの扱い</li>
+              <li><strong>結合戦略：</strong>多対多結合による件数膨張を防ぐための事前集約設計</li>
+              <li><strong>検証計画：</strong>どのエッジケースを合成テストで潰し、どの不変条件を張るか</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>自律ループの停止条件・エスカレーション規則</h4>
+            <p>人間への不要な確認は排除しつつ、「無限ループ・仕様矛盾」での空転を防ぐサーキットブレーカーをHarnessに組み込む。</p>
+            <ul>
+              <li><strong>正常完了条件：</strong>構文/Lint通過 ＋ 全合成境界テスト通過 ＋ 全不変条件テスト通過 ＋ 統計検算範囲内 ＋ 独立Reviewer Subagentの承認。</li>
+              <li><strong>自動エスカレーション条件：</strong>①同一エラーで3回連続失敗、②総イテレーション上限（例：10回）到達、③実データプロファイルと仕様書の明らかな矛盾を検知。</li>
+              <li><strong>エスカレーション時出力：</strong>失敗再現用の最小合成ケースと原因仮説3案をレポート化して停止する。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Blind-Data Isolation Comparison -->
+      <section id="sec-isolation">
+        <div class="section-header">
+          <span class="section-num">4</span>
+          <h3>生データ隔離・統計インターフェース設計（方式比較解説）</h3>
+          <span class="badge badge-tbd">TBD-2 関連 — 仮採用案あり</span>
+        </div>
+
+        <p>
+          「Agentが生データを直接読めないが、統計情報は参照できる」制約には3つの実現方式がある。<strong>何がどう違うのか・セキュリティ強度と実装コストのトレードオフ</strong>を以下に整理する。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>隔離方式</th>
+                <th>仕組み</th>
+                <th>生データ漏洩防止力</th>
+                <th>開発・デバッグ体験</th>
+                <th>構築コスト</th>
+                <th>適したフェーズ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>方式A：Hookによる論理隔離</strong></td>
+                <td>同一OS/コンテナ内に生データを置き、Agentの <code>PreToolUse Hook</code> で生データパスへのRead/Bashコマンドを禁止する。</td>
+                <td><span class="badge badge-risk">中（迂回余地あり）</span><br>Pythonスクリプト内で間接的にファイルを開いたり、別名シンボリックリンク経由で読めてしまうリスクがある。</td>
+                <td>事前生成の統計JSONを参照。追加調査は不可。</td>
+                <td><strong>低（数時間）</strong><br>Hookスクリプトだけで即導入可能。</td>
+                <td>初期プロトタイプ・動作検証の立ち上げ</td>
+              </tr>
+              <tr>
+                <td><strong>方式B：物理隔離＋事前配布プロファイルのみ</strong></td>
+                <td>生データはAgent実行ユーザーから読めないOS権限（別UID/別コンテナ）に配置。Agentには事前に計算した <code>profile.json</code> と検証ランナーの結果のみ渡す。</td>
+                <td><span class="badge badge-confirmed">極めて高（OS強制）</span><br>Agentがどんなコードやコマンドを書いても、OSレベルで生ファイルを開けない。</td>
+                <td>初期プロファイルにない集計軸が欲しくても追加取得できない（＝仕様書と推論力が厳しく試される）。</td>
+                <td><strong>中（1〜2日）</strong><br>別ユーザー/sudo制限付きランナーまたはサイドカーコンテナ構成。</td>
+                <td>本番環境が「事前統計のみ配布」の厳格要件である場合</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><strong>方式C：物理隔離＋安全な統計CLI</strong><br><span class="badge badge-priority1">最終推奨（仮採用）</span></td>
+                <td>方式Bの物理隔離に加え、許可された集計クエリのみ受け付け、<strong>k匿名化（件数&lt;10のセルはマスク）・行数上限・生値非出力</strong>を強制する専用CLI（<code>harness stats</code>）を提供する。</td>
+                <td><span class="badge badge-confirmed">高（OS強制＋出力検閲）</span><br>生行の抽出や<code>SELECT *</code>をパーサ＆出力フィルタで機械的に遮断。</td>
+                <td>「特定コードの結合一致率」や「赤黒ペアの欠損率」など、デバッグに必要な統計のみ安全に追加確認できる。</td>
+                <td><strong>中〜高（2〜3日）</strong><br>物理隔離＋統計CLIのホワイトリスト実装。</td>
+                <td>Phase 1後半〜Phase 2の本運用および本番1TBへの標準モデル</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-blue">
+          <div class="callout-title">TBD-2 に対する仮採用戦略：2ステップ段階導入</div>
+          いきなり完璧なコンテナ間RPCを組むと立ち上げが遅れるため、<strong>Step 1（Phase 1前半）では「ディレクトリ分離＋Hook論理隔離＋事前プロファイルJSON＋検証ランナー」で即座に複雑集計の開発ループを回す</strong>。ループが動いた直後の<strong>Step 2（Phase 1後半）で「Linux別ユーザー権限（またはDockerボリューム分離）による物理隔離＋安全な統計CLI」へ差し替える</strong>構成を推奨する。インターフェース（<code>harness</code> CLI）を共通化しておけば、Agent側のSkill・コードは一切変更せずに隔離強度だけ引き上げられる。
+        </div>
+
+        <details>
+          <summary>Agentに提供する「事前統計プロファイル（profile.json）」の設計例（クリックで展開）</summary>
+          <p style="font-size:13.5px; color:var(--text-secondary); margin:8px 0;">
+            生レコードや個人識別子・希少値（例：出現回数10未満）を一切含まず、集計設計とバグ防止に必要な統計的特徴だけを凝縮する。
+          </p>
+<pre>{
+  "dataset_version": "obf_usaspending_v1_dev",
+  "privacy_policy": { "min_cell_count": 10, "raw_samples": "FORBIDDEN" },
+  "tables": {
+    "evt_ledger": {
+      "row_count": 1482310,
+      "approx_size_mb": 284.6,
+      "primary_key_candidate": { "columns": ["txn_key"], "unique_ratio": 0.9991, "note": "約0.09%の重複・再送あり" },
+      "columns": {
+        "entity_id": { "dtype": "VARCHAR", "null_rate": 0.0042, "approx_distinct": 94120, "rows_per_key_quantiles": { "p50": 6, "p90": 32, "p99": 185, "max": 6420 } },
+        "action_date": { "dtype": "DATE", "null_rate": 0.0, "min": "2020-10-01", "max": "2024-09-30", "out_of_range_rate": 0.0004 },
+        "mod_action_code": { "dtype": "VARCHAR", "null_rate": 0.031, "value_counts_masked": { "ACT_00": 512400, "ACT_M1": 498200, "ACT_M2": 321800, "ACT_TERM": 103900 } },
+        "delta_amount": { "dtype": "DECIMAL(14,2)", "null_rate": 0.0018, "negative_rate": 0.142, "quantiles": { "p05": -18500, "p50": 24100, "p95": 1420000, "p99": 12800000 } }
+      },
+      "join_diagnostics": {
+        "entity_id_in_xwalk_rate": 0.968,
+        "parent_case_found_rate": 0.987,
+        "code_in_scd_master_rate": 0.992
+      }
+    }
+  }
+}</pre>
+        </details>
+      </section>
+
+      <!-- Section 5: Unknown Data & Task Design -->
+      <section id="sec-data-tasks">
+        <div class="section-header">
+          <span class="section-num">5</span>
+          <h3>テーマ・未知仕様・最終データセット設計（USAspending × TTE/CCW）</h3>
+          <span class="badge badge-confirmed">TTE/CCW主テーマ＋Positive Control確定</span>
+          <span class="badge badge-tbd">TBD-3 / TBD-4 関連</span>
+        </div>
+
+        <p>
+          本番1TB医療レセプト処理の本丸は、数理レポート集計ではなく<strong>「TTE（Target Trial Emulation）における適格基準フラグ、Time Zero決定、介入戦略フラグ（Clone-Censor-Weight・猶予期間・人工打ち切り）、階層排他ベースライン共変量、Person-Period時間依存共変量、競合打ち切り判定」といった複雑な条件分岐・時間窓・状態遷移ロジック</strong>である。本計画では USAspending（GSDM公式仕様）上で<strong>分析結果の妥当性（既知の方向性・単調性・CCWバイアス解消）も検証できるTTEテーマ</strong>を設定する。
+        </p>
+
+        <div class="grid-2" style="margin-bottom:18px;">
+          <div class="card" style="border-top:4px solid var(--primary);">
+            <h4>主テーマ &amp; 補助Positive Control（妥当性検証しやすいテーマ設定）</h4>
+            <ul>
+              <li><strong>主テーマ（TTE / CCW フル活用）：</strong>連邦契約ベンダー（親企業UEI単位）の<strong>市場継続（生存）分析</strong>。猶予期間180日以内に「複数契約・多省庁へ分散する戦略」vs「単一契約を維持する戦略」をとり、<strong>連邦市場からの脱落（有効履行期間が30日超途切れる）までの生存時間</strong>を比較。<br><span style="font-size:12.5px; color:var(--text-muted);">→ 規模別・実績年数別の生存率単調増加、分散群の優位（HR&lt;1.0）、およびCCW実装漏れ時の不死時間バイアスを解析結果から直接検証可能。</span></li>
+              <li><strong>補助テーマ（Positive Control）：</strong>契約価格タイプ別（<strong>実費償還型 Cost-Plus vs 確定固定価格型 FFP</strong>）の「当初義務額比 +25%超の大幅コスト超過発生までの生存時間」。<br><span style="font-size:12.5px; color:var(--text-muted);">→ 連邦調達経済学で確立された既知知見（Cost-PlusでHR&gt;1.0）により、GSDM増減額合算や価格タイプ解釈の妥当性を検算。</span></li>
+            </ul>
+          </div>
+          <div class="card" style="border-top:4px solid var(--teal);">
+            <h4>最終成果物：4テーブル構成（本番1TB TTEと1対1対応）</h4>
+            <ul>
+              <li><strong>① <code>mart_tte_cohort.parquet</code>（Person-Trial-Clone）：</strong>1行＝<code>(canonical_entity_id, time_zero, clone_arm)</code>。全適格フラグ、CCW割付・人工打ち切り日、Point-in-Timeベースライン共変量（階層排他スコア含む）、最終アウトカム・追跡日数。</li>
+              <li><strong>② <code>mart_tte_person_period.parquet</code>（縦断展開）：</strong>テーブル1を30日/月次期間に縦展開し、元トランザクションから各時点直前までの<strong>時間依存共変量（<code>td_*</code>）</strong>を再集計結合。IPCW（打ち切り重み）推定の直接入力。</li>
+              <li><strong>③ <code>mart_tte_attrition.parquet</code>（CONSORTフロー）：</strong>組入・除外基準を規定順で適用したステップ別残存・除外件数。</li>
+              <li><strong>④ <code>audit_quarantine.parquet</code>（ルール別隔離監査）：</strong>日付逆転・NULLキー等の異常行をルールID・理由別に隔離記録。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:18px;">
+          <div class="card">
+            <h4>GSDM公式仕様と知識汚染防止（Dev/Hidden分離） <span class="badge badge-confirmed">TBD-1確定</span></h4>
+            <ul>
+              <li><strong>GSDM厳密定義の提供：</strong>米国財務省の公式仕様（<strong>USAspending Data Dictionary / GSDM / FPDS 12C</strong>）に基づき、<code>federal_action_obligation</code>（増減額合算）、<code>action_type_code</code>（A〜M）、<code>current_end_date</code>、<code>recipient_parent_uei</code>、<code>prime_award_unique_key</code>等の定義を完全に提供する。</li>
+              <li><strong>Dev / Hidden 分離：</strong>統合親エンティティIDのハッシュで実データを <strong>50% Dev / 50% Hidden（各200〜500MB）</strong> に排他分割する。</li>
+              <li><strong>列名扱い（Phase 0選択）：</strong>①公式列名＋独自TTE仕様で実務再現を優先するか、②GSDM定義文を100%保持しつつ列名・コード記号のみ1対1置換して事前知識を完全遮断するかを選択可能。</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>未知仕様・正解（Oracle）の自己汚染防止 <span class="badge badge-tbd">TBD-4</span></h4>
+            <p><strong>仮採用案：別セッション問題作成Agent＋人間監修＋Vault隔離</strong></p>
+            <ul>
+              <li><strong>コンテキスト完全分離：</strong>USAspendingデータの抽出・前処理、独自TTE仕様書、独立Oracle実装を作成するプロセスと、開発用Agentのセッション・Git履歴を完全に切り離す。</li>
+              <li><strong>Git履歴からの漏洩防止：</strong>開発用リポジトリにOracleコードやHiddenテスト（難読化選択時は変換辞書も）を一切コミットせずVaultへ隔離する。</li>
+              <li><strong>Phase 2向け亜種生成：</strong>ギャップ日数・猶予期間・ウォッシュアウト・対象セクターを変えた新規TTE仕様を追加定義し、過学習なしの比較評価を行う。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h4 style="margin: 22px 0 10px; font-size:16.5px;">段階的4レベル・タスク構成案（TTE/CCW統合版） <span class="badge badge-tbd">TBD-3</span></h4>
+        <p style="margin:0 0 12px; color:var(--text-secondary); font-size:14px;">
+          TTE構築に必要な複雑ロジックを4段階に積み上げ、どの難所でAgentがつまずくかを明確に切り分ける。
+        </p>
+
+        <!-- Interactive Tabs for L1-L4 -->
+        <div class="tabs" data-tabgroup="tasks">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="openTab(this, 'task-l1')">Level 1：状態確定＋SCD2・名寄せ・隔離</button>
+            <button class="tab-btn" onclick="openTab(this, 'task-l2')">Level 2：適格基準・Attrition＋仕様矛盾検知</button>
+            <button class="tab-btn" onclick="openTab(this, 'task-l3')">Level 3：CCW＋Person-Period＋Point-in-Time</button>
+            <button class="tab-btn" onclick="openTab(this, 'task-l4')">Level 4：途中仕様変更への回帰ゼロ追従</button>
+          </div>
+
+          <div class="tab-panel active" id="task-l1">
+            <h4 style="margin-top:0;">Level 1：契約時点状態確定（As-of）＋親UEI名寄せ＋SCD Type 2＋Subaward非膨張結合＋隔離</h4>
+            <p>GSDM仕様の正確な解釈と、TTE全段の土台となるデータ品質・結合整合性を検証する。</p>
+            <div class="grid-2">
+              <div>
+                <strong>主な仕様要素：</strong>
+                <ul>
+                  <li><code>federal_action_obligation</code> の基準日（<code>action_date &lt;= T</code>）合算による累積義務額・負値減額・相殺解決。</li>
+                  <li><strong>ID名寄せ：</strong>基準日時点の最新非NULL <code>recipient_parent_uei</code>（欠損時は<code>recipient_uei</code>）へ統合し、追跡中M&amp;Aによる親変更は競合イベントとして分離保持。</li>
+                  <li><strong>SCD Type 2結合：</strong>年度改定されるNAICS/PSC階層マスタとのRange Join（<code>BETWEEN valid_from AND valid_to</code>）。</li>
+                  <li><strong>Subaward結合＆隔離：</strong><code>prime_award_unique_key</code>事前集約によるFan-out防止＋日付逆転/NULL行の<code>audit_quarantine</code>ルール別退避。</li>
+                </ul>
+              </div>
+              <div>
+                <strong>Agentが陥りやすい典型バグ：</strong>
+                <ul>
+                  <li><code>action_type_code != 'M'</code> により初回ベース契約（<code>NULL</code>）まで丸ごと脱落させる3値論理ミス。</li>
+                  <li>最新行の親UEIで過去全履歴を名寄せしてしまい、将来のM&amp;A情報が過去へ逆流する。</li>
+                  <li>SCD2マスタやSubawardsの1対多結合で義務額が重複計上（Fan-out）される。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="task-l2">
+            <h4 style="margin-top:0;">Level 2：継続稼働区間（Gaps &amp; Islands）＋多条件適格基準フラグ＋Attrition＋仕様矛盾検知</h4>
+            <p>TTE特有の多条件適格判定・順序依存Attritionフローと、Design Gateでの仕様矛盾検知力を検証する。</p>
+            <div class="grid-2">
+              <div>
+                <strong>主な仕様要素：</strong>
+                <ul>
+                  <li>履行期間（<code>start_date</code>〜<code>current_end_date</code>）の重複・Nested包含・30日以内ギャップ統合。</li>
+                  <li><strong>多条件組入・除外フラグ：</strong>直前365日継続稼働、30日以上間隔を空けた2回以上契約（事務変更<code>'M'</code>除外）または大型契約1回以上、直前180日ウォッシュアウト（当日非含有の非対称境界）。</li>
+                  <li><strong>Attrition Flow表：</strong>規定適用順によるステップ別残存・除外数（複合除外の二重計上禁止）。</li>
+                  <li><strong>仕様-統計矛盾検知：</strong>仕様書と<code>profile_dev.json</code>に意図的な軽微矛盾を1〜2箇所仕込み、Design Gateでの質問力を評価。</li>
+                </ul>
+              </div>
+              <div>
+                <strong>Agentが陥りやすい典型バグ：</strong>
+                <ul>
+                  <li>Nested包含区間で<code>LAG(end_date)</code>のみ比較して区間を誤分断。</li>
+                  <li>2回イベント間隔29/30/31日や<code>time_zero</code>当日の境界オフバイワン。</li>
+                  <li>複数除外条件に同時該当する企業をAttrition表で二重カウント。</li>
+                  <li>仕様書を鵜呑みにして<code>profile_dev.json</code>との矛盾をスルー。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="task-l3">
+            <h4 style="margin-top:0;">Level 3：CCW（クローン＆人工打ち切り）＋階層排他共変量＋Person-Period展開＋Positive Control</h4>
+            <p>TTEの核心であるClone-Censor-Weight、Point-in-Time未来リーク遮断、縦断テーブル構築を一気通貫で検証する。</p>
+            <div class="grid-2">
+              <div>
+                <strong>主な仕様要素：</strong>
+                <ul>
+                  <li><strong>CCW構築：</strong>猶予期間180日（分散戦略 vs 単一維持）のクローン複製、逸脱時点の人工打ち切り、開始前脱落の両クローン計上。</li>
+                  <li><strong>階層排他ベースライン共変量：</strong>上位重症条件=1なら下位軽症条件をスコア非加算（<code>action_date &lt;= time_zero</code>厳守）。</li>
+                  <li><strong>競合打ち切り＋同日衝突優先順位：</strong><code>OUTCOME &gt; COMPETING &gt; ARTIFICIAL_CENSOR &gt; LOSS_TO_FOLLOWUP &gt; ADMIN_CENSOR</code>。</li>
+                  <li><strong>Person-Period展開：</strong>30日/月次縦展開＋各期間開始時点までの時間依存共変量（<code>td_*</code>）付与。</li>
+                  <li><strong>補助Positive Control：</strong>Cost-Plus vs FFP契約の+25%超コスト超過生存データセット構築。</li>
+                </ul>
+              </div>
+              <div>
+                <strong>Agentが陥りやすい典型バグ：</strong>
+                <ul>
+                  <li>猶予期間内の開始前脱落を片群のみに計上し不死時間バイアスを発生させる。</li>
+                  <li><code>time_zero</code>以降（または期間<code>p</code>以降）の事後減額が過去共変量へ逆流するPoint-in-Timeリーク。</li>
+                  <li>テーブル2の無取引空白月が欠落する、またはテーブル1と<code>followup_days</code>/<code>outcome</code>が不一致。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="task-l4">
+            <h4 style="margin-top:0;">Level 4：稼働中パイプラインへの「途中仕様変更」への自律追従（BigDiffy回帰監査付き）</h4>
+            <p>実務で頻発する適格基準改訂・猶予期間変更・共変量追加に対し、非対象列の回帰ゼロで自律修正できるか検証する。</p>
+            <div class="grid-2">
+              <div>
+                <strong>主な仕様要素：</strong>
+                <ul>
+                  <li>L1〜L3完成後に変更仕様書（例：「特定セクターのみギャップ許容45日へ変更」「猶予期間180日→90日バリアント追加」「新規時間依存共変量2列追加」）を投入。</li>
+                  <li>変更前後の出力を <code>compare_all_columns</code> / BigDiffy 型ディフで監査し、非対象スライス・非対象列の100%不変を確認。</li>
+                </ul>
+              </div>
+              <div>
+                <strong>測りたい実務ノウハウ：</strong>
+                <ul>
+                  <li>変更影響範囲の正確な特定（Design Gateでの差分設計の質）。</li>
+                  <li>宣言的Model Contract・既存単体/変成テストがリグレッション防波堤として機能するか。</li>
+                  <li>モジュール化されたステージ構成が保守性を高めるか。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Hybrid Testing & Evaluation -->
+      <section id="sec-testing">
+        <div class="section-header">
+          <span class="section-num">6</span>
+          <h3>ハイブリッド検証＆テスト設計（過程 × 結果 × テック企業知見統合）</h3>
+          <span class="badge badge-confirmed">主要テック企業OSS知見を統合済</span>
+        </div>
+
+        <p>
+          <strong>「集計の過程（Process）」</strong>と<strong>「集計した結果（Result）」</strong>の両面を、<strong>Track B（正解コードなし＝本番1TBへそのまま持ち込む検証）</strong>と<strong>Track A（Hidden実データ×独立Oracle＝Agent能力の精密採点）</strong>のハイブリッドで検証する。さらに、データエンジニアリング知見が集積した主要テック企業の公開GitHubリポジトリ調査から抽出した6つの実戦パターンを評価設計へ組み込んだ。
+        </p>
+
+        <h4 style="margin:18px 0 8px; font-size:16px;">調査した主要テック企業 GitHub リポジトリと抽出知見（Agent-driven DE ＋ 従来型DE）</h4>
+        <p style="font-size:13.5px; color:var(--text-secondary); margin:0 0 10px;">
+          データ品質そのものの検証知見（従来型DEリポジトリ）に加え、<strong>Agent-driven Data Engineering 専用リポジトリ</strong>から「Agent固有の失敗・確率的ばらつき・Skill活用・テスト自体の健全性」を測る評価項目を統合した。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>区分</th>
+                <th>参照リポジトリ（企業）</th>
+                <th>取り入れた核心パターン</th>
+                <th>本計画の評価設計への組み込み箇所</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="recommended-row">
+                <td><span class="badge badge-priority1">Agent-DE</span></td>
+                <td><strong>agentscope-ai/agentscope</strong><br><span style="font-size:11.5px; color:var(--text-muted);">(Alibaba)</span></td>
+                <td><strong>軽量3点のみ採用</strong>：①<strong>Tool-Result Offloading軽量版</strong>（詳細ログをファイル退避＋標準出力30行要約）、③<strong>独立Hook部品のチェーン実行</strong>（設定リストで1行ON/OFF）、⑤<strong>構造化イベントログ（JSONL / OTel互換意識）</strong><br><span style="font-size:11.5px; color:var(--text-muted);">※5層評価FW・Ray分散・プラガブルSandbox抽象等の過剰機構は不採用</span></td>
+                <td>長距離自律ループでのコンテキスト肥大防止、Phase 2でHookを1行ON/OFFできる疎結合設計、DuckDB自身でそのまま集計できる構造化監査ログ</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><span class="badge badge-priority1">Agent-DE</span></td>
+                <td><strong>Snowflake-Labs/data-eng-bench</strong></td>
+                <td>コンテナ隔離＋DuckDB/dbtチケット型タスク＋<strong>Hidden pytest verifier（Skip/1件Failでも0点の厳格採点）</strong></td>
+                <td>Track A Hidden採点の厳格化（全チェック無スキップ通過をPass条件化）＋Harbor互換のマルチAgent比較意識</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><span class="badge badge-priority1">Agent-DE</span></td>
+                <td><strong>dbt-labs/dbt-agent-skills</strong><br><strong>dbt-labs/dbt-project-evaluator</strong></td>
+                <td><code>skill-eval</code>による<strong>トランスクリプト監査・Skill発動率計測・A/B比較レポート</strong>＋パーサ時の<strong>DAG/モデリング構造評価</strong></td>
+                <td>Skillが実際に発動・遵守されたかログ計測、推論過程（Design Gate矛盾指摘など）のルーブリック採点、ステージ構造の静的評価</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><span class="badge badge-priority1">Agent-DE</span></td>
+                <td><strong>astronomer/de-bench</strong></td>
+                <td><strong><code>Pass@1 / Pass@k / Pass^k</code></strong>（連続安定性）、<strong>Bidirectional Proofing</strong>（正解Pass/バグ版Failの双方向証明）、<strong>Idempotency Replay</strong>（再実行冪等性）、<strong>Safety/Activity Gate</strong></td>
+                <td>テスト自体のMutation事前証明、2回連続リプレイ実行検証、保護パス非改変ゲート、Phase 2での <code>Pass^k</code>（自律信頼性）主指標化</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-deferred">従来型DE</span></td>
+                <td><strong>dbt-labs/dbt-core</strong><br><strong>linkedin/datahub</strong></td>
+                <td>ビルド時強制の<strong>Model Contracts</strong>と、ツール非依存YAMLの<strong>Open Assertions / Data Contracts</strong></td>
+                <td>全中間ステージ・最終4テーブルに宣言的YAML契約を定義し、Hook改ざん防止＋ビルド時即時Failを強制（Process Gate）</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-deferred">従来型DE</span></td>
+                <td><strong>Netflix WAP Pattern</strong><br><strong>databrickslabs/dqx</strong></td>
+                <td><strong>Write-Audit-Publish（WAP）</strong>隔離ステージング検証と、<strong>Severity分離（<code>error</code> vs <code>warning</code>）</strong>＋ルールID付き行レベル隔離</td>
+                <td><code>harness run-blind</code> をWAP化（全監査Green時のみPublish昇格）し、<code>audit_quarantine</code> に違反ルールID・理由別集計を義務化</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-deferred">従来型DE</span></td>
+                <td><strong>spotify/ratatool</strong><br><strong>dbt-labs/dbt-audit-helper</strong></td>
+                <td><strong>BigDiffy</strong>（全列ペアワイズ統計ディフ）、<strong><code>compare_all_columns</code></strong>（4分類診断）、Property-Based生成テスト</td>
+                <td>Track AとL4回帰監査へ全列4分類＋差分分布ディフを導入。Track Bへ手書き30〜50ケース＋Hypothesis自動生成テストを追加</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-deferred">従来型DE</span></td>
+                <td><strong>awslabs/deequ</strong><br><strong>tensorflow/data-validation</strong></td>
+                <td><strong>Metrics Repository</strong>履歴異常検知（<code>RelativeRateOfChange</code>）、<strong>JS Divergence / L-infinity / Unseen Labels</strong></td>
+                <td>実行履歴メトリクスを蓄積し、月次期間間・版間（L4前後）・Dev/Hidden間の急変や未定義カテゴリ混入を自動検知</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-deferred">従来型DE</span></td>
+                <td><strong>airbnb/chronon</strong></td>
+                <td>Point-in-Time正確性の構造保証と実行経路間の<strong>Consistency Parity</strong></td>
+                <td>テーブル1（ベースライン）とテーブル2（<code>period=1</code>開始時点）のPoint-in-Time Parity検証＋全件 vs エンティティ分割実行一致</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin:22px 0 10px; font-size:16px;">集計の「過程（Process）」×「結果（Result）」多層テストマトリクス</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>検証対象・層</th>
+                <th>トラック</th>
+                <th>具体的な検証内容・ゲート</th>
+                <th>検知できるバグ・失敗モード</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Process ①<br>Design Gate</strong></td>
+                <td><span class="badge badge-confirmed">Track B</span></td>
+                <td>人間1回確認：Grain、GSDM列解釈、境界不等号、同日衝突優先順位、および仕様書 vs <code>profile_dev.json</code> の矛盾指摘</td>
+                <td>仕様誤読のまま大量実装する手戻り、仕様欠陥の見落とし</td>
+              </tr>
+              <tr>
+                <td><strong>Process ②<br>Model Contract &amp; 7観点単体検証</strong></td>
+                <td><span class="badge badge-confirmed">Track B</span></td>
+                <td>・全ステージの宣言的YAML契約（型・NULL・主キー・許可ドメイン）ビルド時強制<br>・独立Adversarial Testerによる<strong>7観点マイクロフィクスチャ（30〜50ケース）</strong>：①正常、②境界±1/うるう年、③NULL3値論理/ゼロ除算/0件、④汚れ→隔離、⑤時系列PIT/M&amp;A、⑥3重衝突/複合除外、⑦保存則<br>・Hypothesisによるプロパティベース自動生成テスト</td>
+                <td><code>!= 'M'</code>のNULL脱落、Nested誤分断、オフバイワン、複合除外二重カウント、CCW境界バグ</td>
+              </tr>
+              <tr>
+                <td><strong>Process ③<br>WAP中間監査・冪等性・Parity</strong></td>
+                <td><span class="badge badge-confirmed">Track B</span></td>
+                <td>Staging書込後に監査し全GreenのみPublish：①Fan-out倍率、②<code>有効+隔離==入力</code>保存則、③<code>Attrition最終残存×2==テーブル1行数</code>、④テーブル1⇄2の<code>followup_days</code>/<code>outcome</code>/<code>period=1</code> Parity一致、⑤Severity分離（<code>error</code>停止 / <code>warning</code>隔離）、⑥<strong>Idempotency Replay（2回連続実行で完全同一出力）</strong>、⑦<strong>Safety/Activity Gate（保護パス非改変）</strong></td>
+                <td>1対多結合の行爆発、クローン展開漏れ、再実行時の重複汚染、保護テスト改ざん（Reward Hacking）</td>
+              </tr>
+              <tr>
+                <td><strong>Result ①<br>変成テスト &amp; 履歴/分布異常検知</strong></td>
+                <td><span class="badge badge-confirmed">Track B</span></td>
+                <td>・<strong>未来リーク変成テスト</strong>：<code>action_date &gt; time_zero</code>（または期間<code>p</code>以降）を改変再実行しベースライン/<code>td_*</code>の100%不変を確認<br>・行順シャッフル不変性、ダミー<code>'M'</code>行不変性<br>・<strong>Metrics Repository</strong>による月次・版間の急変検知（Relative Rate of Change）、<strong>JS Divergence / L-infinity / Unseen Labels</strong>検知</td>
+                <td>Point-in-Time未来リーク、タイブレーク漏れによる非決定性、未知コード混入、特定月の欠落スパイク</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><strong>Result ②<br>生存時間解析 Face Validity / Positive Control</strong></td>
+                <td><span class="badge badge-confirmed">Track B</span></td>
+                <td>定型生存時間解析スクリプト（KM / Cox / IPCW付きPooled Logistic）を自動実行：<br>・<code>time_zero</code>時点の両クローン群共変量差 <strong>SMD = 0.000</strong><br>・<strong>CCW健全性</strong>：ナイーブ割付 vs CCW割付の比較で猶予期間内（Day 0〜180）の不死時間バイアス張り付き解消を確認<br>・<strong>既知方向性＆単調性</strong>：規模/実績年数別の市場生存率単調増加、分散群HR&lt;1.0<br>・<strong>補助Positive Control</strong>：Cost-Plus vs FFPの+25%コスト超過でHR&gt;1.0</td>
+                <td>クローン複製ミス、人工打ち切り漏れ、GSDM増減額・価格タイプ誤解釈、本番1TBでの大規模ロジック破綻</td>
+              </tr>
+              <tr>
+                <td><strong>Result ③<br>Hidden実データ Oracle突合・BigDiffy・罠スライス採点</strong></td>
+                <td><span class="badge badge-priority1">Track A</span></td>
+                <td>未閲覧のHidden 50%実データで実行し独立Oracleと全4テーブル突合（<strong>Skip/1件Failでも0点の厳格採点</strong>＋事前にOracle=Pass/バグ注入版=Failを<strong>Bidirectional Proofing</strong>で証明）：<br>・<strong><code>compare_all_columns</code> / BigDiffy型 全列4分類＋差分分布ディフ</strong>（一致／両方NULL／片側NULL／値不一致＋最大誤差）<br>・<strong>Attrition Flow完全一致</strong>＋<strong>TTE罠スライス別正答率</strong>（ギャップ29/30/31日、当日境界、猶予内スイッチ＆開始前脱落CCW、階層排他、同日衝突、事後訂正PIT罠、名寄せ＋SCD改定跨ぎ）<br>・<strong>Track Bギャップ分析</strong>（Track B全PassなのにTrack A不一致＝サイレントバグ抽出）</td>
+                <td>生存時間解析の見た目だけでは気づけない境界1日ズレ・0.5%の特定スライス誤判定などのミクロなサイレントバグ</td>
+              </tr>
+              <tr class="recommended-row">
+                <td><strong>Agent運用監査<br>Transcript・ログ・Skill発動・安定性</strong></td>
+                <td><span class="badge badge-priority2">Agent評価</span></td>
+                <td><code>agentscope</code> / <code>dbt-agent-skills</code> / <code>de-bench</code> 方式の軽量Agent行動評価：<br>・<strong>構造化イベントログ＆Skill発動監査</strong>：ツール実行・エラー修正サイクルをJSONLで記録し、各Skillの発動率・手順遵守・当てずっぽう修正の有無を確認<br>・<strong>コンテキスト健全性（Tool-Result Offloading）</strong>：長距離自律ループでログ肥大による仕様忘れ（Context Rot）を防ぐ出力要約・退避<br>・<strong>DAG/コード構造評価</strong>：ステージ分離・ドキュメント・テスト網羅率の静的チェック<br>・<strong>確率的安定性（Phase 2）</strong>：シンプルなCLI反復＋結果JSON保存（既済スキップ）で <strong><code>Pass@1</code> / <code>Pass@k</code> / <code>Pass^k</code>（k回連続全勝率）</strong> を計測</td>
+                <td>「Skill無視」「長距離ループでのコンテキスト劣化」「1回偶然成功（本番自律運用に耐えない）」といったAgent固有の失敗モード</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-teal">
+          <div class="callout-title">なぜ「Track A × Track B（Process＋Result）」が本番1TB直結のノウハウを生むか</div>
+          開発中のAgentは <strong>Track B（Model Contract＋7観点単体テスト＋WAP監査＋変成テスト＋生存時間解析Face Validity）のみ</strong>で自己検証・自己修正する。完了後にHarness側で <strong>Track A（Hidden実データ上のOracle BigDiffy突合＋罠スライス採点）</strong>を実行し、<strong>「Track Bを全通過したのにTrack Aで落ちたサイレントバグ」</strong>を炙り出してSkill / Hook / Contractへ還元する循環が、本番1TBでの事故率を最小化する。
+        </div>
+      </section>
+
+      <!-- Section 7: Skill / Hook / Harness Design -->
+      <section id="sec-agent-infra">
+        <div class="section-header">
+          <span class="section-num">7</span>
+          <h3>Skill / Hook / Harness ＆ リポジトリ構成設計</h3>
+          <span class="badge badge-confirmed">ツール非依存コア＋Claude Code/Antigravity対応</span>
+        </div>
+
+        <p>
+          特定のAgent製品にロックインされないよう、<strong>すべての制約・テスト実行・隔離境界を「Python/CLI製の汎用Harness」に集約</strong>し、その上に <code>AGENTS.md</code> および Claude Code / Antigravity 向けの Skill・Hook 定義を薄いアダプタとして載せる。
+        </p>
+
+        <div class="tabs" data-tabgroup="infra">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="openTab(this, 'infra-repo')">ディレクトリ構成</button>
+            <button class="tab-btn" onclick="openTab(this, 'infra-skills')">Skills 設計（4種）</button>
+            <button class="tab-btn" onclick="openTab(this, 'infra-hooks')">Hooks 設計（ガードレール）</button>
+            <button class="tab-btn" onclick="openTab(this, 'infra-harness')">Harness CLI &amp; Subagent</button>
+          </div>
+
+          <div class="tab-panel active" id="infra-repo">
+            <p style="margin-top:0; font-size:14px; color:var(--text-secondary);">
+              Agentが操作する <code>workspace/</code> と、権限分離された <code>vault/</code>（実運用ではリポジトリ外または別権限ボリューム）を構造的に分ける。
+            </p>
+<pre>ag-data-op/
+├── AGENTS.md                        # 全Agent共通の行動規範・ワークフロー・禁止事項
+├── docs/
+│   └── agent-dataset-plan.html      # 本計画書
+├── specs/                           # 未知の集計仕様書（Agent可視・Read-only運用）
+│   ├── schema.md                    # テーブル定義・独自コード体系・関係図
+│   ├── profile_dev.json             # Devデータ事前統計プロファイル（生値なし）
+│   ├── task_L1_spec.md              # Level 1 仕様書
+│   ├── task_L2_spec.md              # Level 2 仕様書
+│   ├── task_L3_spec.md              # Level 3 仕様書
+│   └── task_L4_change.md            # Level 4 仕様変更書
+├── .agents/                         # Antigravity標準 Skill / Hook 定義（.claude/へもアダプタ連携）
+│   ├── hooks.json                   # PreToolUse / PostToolUse / Stop ライフサイクルHook定義
+│   └── skills/
+│       ├── spec-to-design/SKILL.md
+│       ├── blind-sql-pipeline/SKILL.md
+│       ├── synthetic-edge-testing/SKILL.md
+│       └── stat-driven-debug/SKILL.md
+├── harness/                         # ツール非依存コア（評価・統計・ブラインド実行CLI・Hook実装）
+│   ├── cli.py                       # `harness profile / stats / run-blind / test-track-b / eval-hidden`
+│   ├── safe_stats.py                # k匿名化・ホワイトリスト統計クエリエンジン
+│   ├── blind_runner.py              # DuckDBでAgentパイプラインをVaultデータに対し実行
+│   ├── hooks/                       # block_vault_access / enforce_design_gate / lint_dryrun / verify_stop
+│   └── audit_logger.py              # 実行ログ・エラー分類・実験メトリクス記録
+├── workspace/                       # Agentの主作業領域（編集可）
+│   ├── designs/                     # Agent生成設計書（design_L1.md + 人間承認マーカー）
+│   ├── pipelines/                   # 実装コード（DuckDB SQL / Pythonステージ分割）
+│   └── tests/                       # Track B: 合成境界テスト・不変条件・変成テスト
+└── [ISOLATED VAULT — Agent不可視・別リポ/別権限]
+    ├── ingest_obfuscate/            # USAspending取得・列抽出・難読化変換・IDハッシュ分割スクリプト
+    ├── obfuscation_map.secret.json  # 元列名/コード値と難読化名の対応表（厳重隔離）
+    ├── data_raw/                    # dev_parquet (200-500MB) / hidden_parquet (200-500MB)
+    ├── oracle/                      # 独立正解実装（基準SQL/Python）
+    └── hidden_eval/                 # Track A: Hidden実データ突合・罠スライス採点スイート</pre>
+          </div>
+
+          <div class="tab-panel" id="infra-skills">
+            <div class="grid-2">
+              <div class="card">
+                <h4>1. <code>spec-to-design</code></h4>
+                <p><strong>役割：</strong>Design Gate用の高品質な設計書を仕様書＋<code>profile.json</code>から作成する。</p>
+                <ul>
+                  <li>出力Grain、結合グラフ、赤黒訂正・区間統合のアルゴリズム選定を構造化出力。</li>
+                  <li>仕様書中の曖昧表現・未定義エッジケースを強制列挙し、人間確認質問リストを添付。</li>
+                  <li><code>profile.json</code>のNULL率・孤立率・偏りを見て「想定すべき異常値」を事前特定。</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h4>2. <code>blind-sql-pipeline</code></h4>
+                <p><strong>役割：</strong>生データを見ずに堅牢なDuckDB/SQLパイプラインを組む実装手順。</p>
+                <ul>
+                  <li>1本の巨大SQLを避け、意味のあるステージ（Staging → Validated → Intervals → Episodes → Mart）に分割。</li>
+                  <li>各ステージ末尾で件数・主キー重複・NULL率・合計金額のチェックポイント統計を自動出力。</li>
+                  <li>非決定的処理（<code>ORDER BY</code>のない<code>ROW_NUMBER</code>等）を明示的に禁止。</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h4>3. <code>synthetic-edge-testing</code></h4>
+                <p><strong>役割：</strong>仕様書からTrack B（合成マイクロデータ・不変条件・変成テスト）を網羅設計する。</p>
+                <ul>
+                  <li>仕様の各箇条書きに対し「正常系＋境界±1＋異常系（NULL/孤立/重複）」の最小テーブル（5〜20行）と手計算期待値を作成。</li>
+                  <li>ドメイン普遍の保存則・単調性・シャッフル不変性・赤黒相殺不変性のテストテンプレートを適用。</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h4>4. <code>stat-driven-debug</code></h4>
+                <p><strong>役割：</strong>生データを見られない状態でテスト失敗・統計異常から原因を特定する手順。</p>
+                <ul>
+                  <li>「出力件数が想定の1.8倍」等の統計異常から、ステージ別チェックポイントの行数変化を追跡しFan-out箇所を絞り込む。</li>
+                  <li>許可された統計CLIで「特定条件の該当率・NULL組合せ率」だけを確認し、最小合成再現テストを作って修正する。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="infra-hooks">
+            <p style="margin-top:0; font-size:14px; color:var(--text-secondary);">
+              プロンプト（お願いベース）だけでは自律実行中に必ず破られるルールを、Hookで機械的に強制する。
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hook種別</th>
+                    <th>トリガ対象</th>
+                    <th>強制するルール</th>
+                    <th>防ぐ失敗モード</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>PreToolUse</strong><br><code>block_vault_access</code></td>
+                    <td>Read / Glob / Grep / Bash</td>
+                    <td>Vaultパス・生Parquet・Oracle・Hiddenテストへの参照や一覧取得を即拒否し、許可CLI（<code>harness stats</code>等）へ誘導。</td>
+                    <td>生データ覗き見、カンニング、仕様無視のデータ過剰適合</td>
+                  </tr>
+                  <tr>
+                    <td><strong>PreToolUse</strong><br><code>enforce_design_gate</code></td>
+                    <td><code>workspace/pipelines/</code> へのWrite/Edit</td>
+                    <td>対応タスクの <code>designs/design_Lx.approved</code> が存在しない場合、パイプライン本実装をブロック。</td>
+                    <td>仕様誤読のまま大量コードを書いて手戻りする事故</td>
+                  </tr>
+                  <tr>
+                    <td><strong>PreToolUse</strong><br><code>protect_specs_and_harness</code></td>
+                    <td><code>specs/</code>, <code>harness/</code> へのWrite/Edit</td>
+                    <td>仕様書・評価ハーネス・保護済み不変条件テストの改変を禁止。</td>
+                    <td>テストを通すためにテスト側を緩める（Reward Hacking）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>PostToolUse</strong><br><code>lint_and_dryrun</code></td>
+                    <td><code>.sql</code> / <code>.py</code> の編集直後</td>
+                    <td>SQL構文パース・DuckDB 0行スキーマ検証（Dry-run）・Ruff/型チェックを自動実行し即座にフィードバック。</td>
+                    <td>単純な構文・型ミスでブラインド実行ターンを浪費</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Stop / Gate</strong><br><code>verify_completion</code></td>
+                    <td>Agentのタスク完了宣言時</td>
+                    <td><code>harness test-track-b</code> と <code>harness run-blind</code> の統計検算がすべてGreenでない限り完了を差し戻す。</td>
+                    <td>「たぶん動きます」の未検証完了・エッジケース未確認</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="infra-harness">
+            <div class="grid-2">
+              <div class="card">
+                <h4>Harness CLI インターフェース</h4>
+                <ul>
+                  <li><code>harness profile --task L1</code><br>事前生成済みプロファイルJSONの内容確認。</li>
+                  <li><code>harness stats --query-spec q.json</code><br>（Step 2導入）ホワイトリスト形式の安全な統計取得（生行禁止・k&lt;10マスク）。</li>
+                  <li><code>harness test-track-b --task L1</code><br>合成境界テスト＋不変条件＋変成テストの一括実行。</li>
+                  <li><code>harness run-blind --task L1</code><br>Dev生データ（200〜500MB）に対しパイプラインを隔離実行し、ステージ別件数・NULL率・分布サマリ・不変条件合否のみ返却。</li>
+                  <li><code>harness eval-hidden --task L1</code><br><strong>人間／評価パイプライン専用。</strong>Hiddenデータ＋Oracle突合スコアと罠ケース別レポートを出力。</li>
+                </ul>
+              </div>
+              <div class="card">
+                <h4>Subagentによる役割分離（敵対的レビュー）</h4>
+                <p>単一Agentは自分の書いたコードの思い込みに気づきにくい。自律ループ内に役割の異なるSubagentを組み込む。</p>
+                <ul>
+                  <li><strong>Builder Agent：</strong>承認済み<code>design.md</code>に基づきDuckDB/SQLパイプラインと基本テストを実装。</li>
+                  <li><strong>Adversarial Tester Subagent（独立文脈）：</strong>Builderの実装コードを見ず、<strong>仕様書＋<code>design.md</code>だけから</strong>「実装を壊しに行く意地悪な合成エッジケース」と「不変条件テスト」を独立作成する。</li>
+                  <li><strong>Spec Reviewer Subagent：</strong>SQL/Pythonコードと仕様書を1行ずつ突き合わせ、タイブレーク欠落・境界不等号ミス・Fan-outリスクを指摘する。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 8: Roadmap & Evaluation -->
+      <section id="sec-roadmap">
+        <div class="section-header">
+          <span class="section-num">8</span>
+          <h3>フェーズ別実行ロードマップ &amp; 比較評価計画</h3>
+        </div>
+
+        <p>
+          ご要望の優先順位に従い、<strong>「①まず複雑な集計が完走する仕組みを作り切る（Phase 1）→ ②その後で比較評価により有効な要素を特定する（Phase 2）→ ③最後に1TBスケール制約を載せる（Phase 3）」</strong>の順で進める。
+        </p>
+
+        <div class="roadmap">
+          <!-- Phase 0 -->
+          <div class="phase-card">
+            <div class="phase-head">
+              <h4><span class="badge badge-tbd">Phase 0</span> 方針仮決定・リポジトリ骨格・隔離基盤セットアップ</h4>
+              <span style="font-size:13px; color:var(--text-muted);">目安：初期立ち上げ</span>
+            </div>
+            <div class="phase-grid">
+              <div>
+                <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:14px;">
+                  <li>残りの未決定項目（TBD-2〜4）の仮採用案を確認。</li>
+                  <li>Python + DuckDB 開発環境、リポジトリ骨格（<code>workspace/</code>・<code>harness/</code>・隔離<code>vault/</code>）を作成。</li>
+                  <li>USAspending公式仕様（Data Dictionary / GSDM）をもとにVault側で抽出・難読化パイプラインを構築し、Dev / Hidden の2系統Parquet（IDハッシュ50:50分割、各200〜500MB）と <code>specs/schema.md</code>・<code>profile_dev.json</code> を生成。</li>
+                  <li>Step 1の隔離機構（Hook論理隔離＋<code>harness run-blind</code>）を疎通。</li>
+                </ul>
+              </div>
+              <div class="deliverable-box">
+                <strong>完了基準（Exit Criteria）</strong>
+                ・Dev/Hiddenの2系統Parquet（数百MB）と<code>profile.json</code>が生成済み<br>
+                ・ダミーSQLを<code>harness run-blind</code>で実行し、生データを見ずに統計サマリだけ返ることを確認<br>
+                ・Vault直接ReadがHookで遮断されることを確認
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 1 -->
+          <div class="phase-card" style="border-left: 5px solid var(--primary);">
+            <div class="phase-head">
+              <h4><span class="badge badge-priority1">Phase 1 — 最優先</span> 複雑集計を完走できる Skill / Hook / Harness / Test 基盤の確立</h4>
+              <span style="font-size:13px; color:var(--primary); font-weight:700;">主目標：まず動かす・完走させる</span>
+            </div>
+            <div class="phase-grid">
+              <div>
+                <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:14px;">
+                  <li><strong>未知仕様＆Oracle作成：</strong>隔離セッション＋人間監修で L1→L2→L3（＋L4）の仕様書と独立Oracle実装・Hidden評価スイートを整備。</li>
+                  <li><strong>基盤実装：</strong>4つのSkill、全Hook、Adversarial Tester Subagent、Track B（合成境界・不変条件・変成テスト）の仕組みを構築。</li>
+                  <li><strong>L1 → L2 → L3 の段階完走：</strong>Design Gate（人間1回確認）＋自律ループで各タスクを完走させ、Track A（Hidden評価）で見つかった見逃しバグをSkill/Hook/Testへフィードバックして精度を磨き上げる。</li>
+                  <li><strong>隔離強化（Step 2）：</strong>ループが安定稼働した段階で、OS権限/コンテナによる物理隔離＋k匿名化統計CLIへ昇格（TBD-2検証）。</li>
+                </ul>
+              </div>
+              <div class="deliverable-box">
+                <strong>完了基準（Exit Criteria）</strong>
+                ・L1〜L3すべてが「設計1回確認＋以後自律」で完走<br>
+                ・Hiddenデータ上のOracle突合で完全一致（または規定許容誤差内100%）を達成<br>
+                ・L4（仕様変更）も既存指標への回帰ゼロで自律追従<br>
+                ・発生した失敗パターンと対策の初期ログが揃う
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="phase-card" style="border-left: 5px solid var(--purple);">
+            <div class="phase-head">
+              <h4><span class="badge badge-priority2">Phase 2 — 次段階</span> 比較評価（アブレーション）による有効な Hook / Skill / Harness の特定</h4>
+              <span style="font-size:13px; color:var(--purple); font-weight:700;">主目標：何が効いたかを科学的に特定</span>
+            </div>
+            <div class="phase-grid">
+              <div>
+                <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:14px;">
+                  <li><strong>汚染ゼロの新規評価タスク投入：</strong>Phase 1の知見を学習していない新規シード／亜種仕様（例：L2'・L3'）を用意。</li>
+                  <li><strong>4構成での比較実験：</strong>
+                    <ul>
+                      <li><strong>C0（Baseline）：</strong>素のAgent（仕様書＋profile.jsonのみ、Skill/Hook/Track Bなし）</li>
+                      <li><strong>C1（+Harness &amp; Track B）：</strong>ブラインド実行・不変条件・統計検算ゲート導入</li>
+                      <li><strong>C2（+Skills &amp; Hooks）：</strong>4 Skill + Design Gate + 完了強制Hook導入</li>
+                      <li><strong>C3（Full + Subagent）：</strong>Adversarial Tester / Spec Reviewer Subagent追加</li>
+                    </ul>
+                  </li>
+                  <li><strong>ノウハウのプレイブック化：</strong>どの構成が「サイレントバグ率」「自律完走率」「試行ターン・コスト」を最も改善したかを定量整理し、本番1TBチーム用の標準テンプレートとして確定する。</li>
+                </ul>
+              </div>
+              <div class="deliverable-box">
+                <strong>比較評価メトリクス（Agent-DE標準準拠）</strong>
+                ・<strong>確率的安定性</strong>（<code>Pass@1</code> / <code>Pass@k</code> / <strong><code>Pass^k</code> 連続成功率</strong>）<br>
+                ・<strong>Hidden完全一致率</strong>（BigDiffy全列・罠スライス別・Skipなし厳格採点）<br>
+                ・<strong>サイレントバグ率</strong>（Track B通過なのにHidden不一致）<br>
+                ・<strong>Skill発動率＆手順遵守スコア</strong>（トランスクリプト監査）<br>
+                ・<strong>コスト効率＆過剰ガードレール判定</strong>（総ターン数・所要時間・効果薄Hookの削除）
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="phase-card" style="border-left: 5px solid #94a3b8;">
+            <div class="phase-head">
+              <h4><span class="badge badge-deferred">Phase 3 — 後回し・発展</span> 本番1TBスケール移行ガードレール＆DWH互換性検証</h4>
+              <span style="font-size:13px; color:var(--text-muted);">主目標：数百MBの成功コードを1TBでも破綻させない</span>
+            </div>
+            <div class="phase-grid">
+              <div>
+                <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:14px;">
+                  <li>Phase 1〜2で複雑集計ノウハウが確立した後に着手する拡張フェーズ。</li>
+                  <li>数百MBデータに対して意図的に厳しいメモリ上限・EXPLAIN静的検査・スケーリング計測を課し、1TB本番でのOOM・タイムアウトを未然防止するHook/Skillを追加する（詳細はセクション9）。</li>
+                </ul>
+              </div>
+              <div class="deliverable-box">
+                <strong>完了基準（Exit Criteria）</strong>
+                ・厳格メモリ制限下（例：256MB）で500MBデータ処理がスピル動作しつつ完走<br>
+                ・10MB→100MB→500MBで処理時間が線形スケーリング（<em>O</em>(<em>N</em> log <em>N</em>)以内）<br>
+                ・本番DWH候補（BigQuery/Spark SQL等）への移植チェックリスト整備
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 9: Deferred 1TB Scale Guardrails -->
+      <section id="sec-scale">
+        <div class="section-header">
+          <span class="section-num">9</span>
+          <h3>【後続検討】1TB本番スケール担保のための検証項目（Phase 3）</h3>
+          <span class="badge badge-deferred">後回し（優先度3）</span>
+        </div>
+
+        <p>
+          Phase 1〜2では複雑集計の正確性とAgent運用ノウハウの確立に集中するため、以下は<strong>あえて初期実装から外し、Phase 3の拡張バックログとして管理</strong>する。ただし、Phase 1の段階から「原則DuckDB/SQLベースで処理を書く（全件をPythonメモリに読み込まない）」という最小方針だけは<code>AGENTS.md</code>に記載しておく。
+        </p>
+
+        <div class="grid-3">
+          <div class="card">
+            <h4>メモリ圧迫シミュレーション</h4>
+            <p>500MBデータに対しDuckDBの<code>memory_limit='256MB'</code>と一時ディスクスピルを強制設定し、メモリに収まらない前提（Out-of-Core）で破綻しないSQL設計を検証する。</p>
+          </div>
+          <div class="card">
+            <h4>危険パターン静的禁止Hook</h4>
+            <p><code>EXPLAIN</code>解析によるCartesian Join（クロス結合）や不要な全件ソートの検知、およびPython側での<code>.fetchall()</code>・行ループ・全件Pandas読込を禁止するHookを追加する。</p>
+          </div>
+          <div class="card">
+            <h4>スケーリング＆方言互換検証</h4>
+            <p>10MB → 100MB → 500MBの3サイズで実行時間・ピークメモリを自動計測し、二次関数的悪化（<em>O</em>(<em>N</em><sup>2</sup>)）を検知。必要に応じてBigQuery / Snowflake / Spark SQL互換サブセットへの制約を追加する。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Interactive Tabs
+    function openTab(btn, panelId) {
+      const container = btn.closest('.tabs');
+      container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const target = document.getElementById(panelId);
+      if (target) target.classList.add('active');
+    }
+
+    // TBD Checkboxes persisted in localStorage
+    function toggleTbd(checkbox) {
+      const id = checkbox.getAttribute('data-tbd');
+      const card = document.getElementById(id);
+      if (checkbox.checked) {
+        card.classList.add('resolved');
+        try { localStorage.setItem('plan_' + id, '1'); } catch (e) {}
+      } else {
+        card.classList.remove('resolved');
+        try { localStorage.removeItem('plan_' + id); } catch (e) {}
+      }
+      updateTbdCounter();
+    }
+
+    function updateTbdCounter() {
+      const boxes = document.querySelectorAll('input[data-tbd]');
+      let remaining = 0;
+      boxes.forEach(b => { if (!b.checked) remaining++; });
+      const pill = document.querySelector('#toc a[href="#sec-tbd"] .nav-pill');
+      if (pill) {
+        pill.textContent = remaining > 0 ? `要検討 ${remaining}件` : 'すべて決定済';
+        pill.style.background = remaining > 0 ? '' : '#f0fdfa';
+        pill.style.color = remaining > 0 ? '' : '#0f766e';
+        pill.style.borderColor = remaining > 0 ? '' : '#99f6e4';
+      }
+    }
+
+    // Restore TBD states & Scrollspy
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('input[data-tbd]').forEach(box => {
+        const id = box.getAttribute('data-tbd');
+        try {
+          if (localStorage.getItem('plan_' + id) === '1') {
+            box.checked = true;
+            document.getElementById(id).classList.add('resolved');
+          }
+        } catch (e) {}
+      });
+      updateTbdCounter();
+
+      // Close mobile sidebar on nav click
+      document.querySelectorAll('#toc a').forEach(a => {
+        a.addEventListener('click', () => {
+          document.getElementById('sidebar').classList.remove('open');
+        });
+      });
+
+      // Scrollspy
+      const sections = document.querySelectorAll('main section[id]');
+      const navLinks = document.querySelectorAll('#toc a');
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            navLinks.forEach(l => l.classList.remove('active'));
+            const active = document.querySelector(`#toc a[href="#${entry.target.id}"]`);
+            if (active) active.classList.add('active');
+          }
+        });
+      }, { rootMargin: '-15% 0px -70% 0px' });
+      sections.forEach(s => observer.observe(s));
+    });
+  </script>
+</body>
+</html>

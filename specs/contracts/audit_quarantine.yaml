@@ -1,0 +1,27 @@
+table: audit_quarantine
+primary_key:
+  - source_table
+  - rule_id
+min_rows: 0
+columns:
+  source_table:
+    type: VARCHAR
+    not_null: true
+  rule_id:
+    type: VARCHAR
+    not_null: true
+  violation_reason:
+    type: VARCHAR
+    not_null: true
+  quarantined_rows:
+    type: BIGINT
+    not_null: true
+    min: 0
+  quarantined_amount:
+    type: DOUBLE
+    not_null: true
+assertions:
+  - id: non_negative_counts
+    severity: error
+    description: "quarantined_rows must be >= 0"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE quarantined_rows < 0"

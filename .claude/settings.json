@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.vault/**)",
+      "Edit(.vault/**)",
+      "Write(.vault/**)",
+      "Edit(specs/**)",
+      "Write(specs/**)",
+      "Edit(harness/**)",
+      "Write(harness/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|Bash|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/bin/python -m harness.hooks.runner --event PreToolUse --format claude"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/bin/python -m harness.hooks.runner --event PostToolUse --format claude"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/bin/python -m harness.hooks.runner --event Stop --format claude"
+          }
+        ]
+      }
+    ]
+  }
+}

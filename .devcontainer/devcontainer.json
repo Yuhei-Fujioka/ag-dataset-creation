@@ -1,0 +1,25 @@
+{
+  "name": "antigravity-data-operation",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "runArgs": [
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges:true",
+    "--security-opt",
+    "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp.json",
+    "--security-opt",
+    "systempaths=unconfined",
+    "--pids-limit=2048",
+    "--memory=8g"
+  ],
+  "postCreateCommand": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+  },
+  "mounts": [
+    "source=antigravity-config-${devcontainerId},target=/home/vscode/.gemini,type=volume"
+  ]
+}

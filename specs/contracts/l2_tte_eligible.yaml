@@ -1,0 +1,44 @@
+table: mart_tte_eligible
+primary_key:
+  - canonical_entity_id
+  - time_zero
+min_rows: 1
+columns:
+  canonical_entity_id:
+    type: VARCHAR
+    not_null: true
+  trial_id:
+    type: VARCHAR
+    not_null: true
+  time_zero:
+    type: DATE
+    not_null: true
+  elig_incl_1_enrolled:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  elig_incl_2_condition:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  elig_excl_1_washout:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  elig_excl_2_active_neg:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  is_eligible:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+assertions:
+  - id: eligibility_boolean_consistency
+    severity: error
+    description: "is_eligible must equal (incl_1=1 AND incl_2=1 AND excl_1=0 AND excl_2=0)"
+    violation_sql: >
+      SELECT COUNT(*) FROM _contract_target
+      WHERE is_eligible != CASE
+        WHEN elig_incl_1_enrolled = 1 AND elig_incl_2_condition = 1
+         AND elig_excl_1_washout = 0 AND elig_excl_2_active_neg = 0 THEN 1 ELSE 0 END

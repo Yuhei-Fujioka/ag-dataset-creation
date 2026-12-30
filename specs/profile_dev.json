@@ -1,0 +1,279 @@
+{
+  "dataset_version": "usaspending_gsdm_bootstrap_mini_v1_dev",
+  "generated_at": "2026-12-30T07:27:24.402076+00:00",
+  "privacy_policy": {
+    "min_cell_count": 10,
+    "raw_samples": "FORBIDDEN"
+  },
+  "tables": {
+    "prime_contracts": {
+      "row_count": 6833,
+      "approx_size_mb": 0.174,
+      "columns": {
+        "contract_transaction_unique_key": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 7438
+        },
+        "generated_unique_award_id": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 3477
+        },
+        "parent_award_id": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.357969,
+          "approx_distinct": 392
+        },
+        "modification_number": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 4,
+          "value_counts_masked": {
+            "0": 3404,
+            "P00001": 1941,
+            "P00003": 924,
+            "P00002": 564
+          }
+        },
+        "action_date": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 767,
+          "min_date": "2020-09-01",
+          "max_date": "2023-09-12"
+        },
+        "action_type_code": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.498171,
+          "approx_distinct": 5,
+          "value_counts_masked": {
+            "<NULL>": 3404,
+            "C": 1338,
+            "B": 1133,
+            "M": 924,
+            "F": 21,
+            "E": 13
+          }
+        },
+        "federal_action_obligation": {
+          "dtype": "DECIMAL(24,3)",
+          "null_rate": 0.0,
+          "approx_distinct": 3144,
+          "negative_rate": 0.084004,
+          "quantiles_p05_25_50_75_95": [
+            -12000.0,
+            9153.0,
+            86751.0,
+            245186.0,
+            960189.6
+          ]
+        },
+        "type_of_contract_pricing": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 2,
+          "value_counts_masked": {
+            "J": 3992,
+            "U": 2841
+          }
+        },
+        "period_of_performance_start_date": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 413,
+          "min_date": "2020-09-01",
+          "max_date": "2023-06-01"
+        },
+        "period_of_performance_current_end_date": {
+          "dtype": "DATE",
+          "null_rate": 0.001463,
+          "approx_distinct": 759,
+          "min_date": "2021-09-13",
+          "max_date": "2099-12-31"
+        },
+        "recipient_uei": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.000878,
+          "approx_distinct": 1240
+        },
+        "recipient_parent_uei": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.057515,
+          "approx_distinct": 611
+        },
+        "naics_code": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 5,
+          "value_counts_masked": {
+            "541511": 1572,
+            "621111": 1377,
+            "518210": 1339,
+            "334111": 1319,
+            "561210": 1226
+          }
+        },
+        "product_or_service_code": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 1,
+          "value_counts_masked": {
+            "D302": 6833
+          }
+        },
+        "awarding_agency_code": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 10,
+          "value_counts_masked": {
+            "104": 1210,
+            "100": 1109,
+            "106": 830,
+            "102": 755,
+            "101": 585,
+            "105": 540,
+            "103": 538,
+            "107": 494,
+            "203": 456,
+            "200": 316
+          }
+        }
+      },
+      "diagnostics": {
+        "reversed_span_rate": 0.001171,
+        "extreme_end_date_rate": 0.001317,
+        "base_award_negative_rate": 0.001463
+      }
+    },
+    "subawards": {
+      "row_count": 1347,
+      "approx_size_mb": 0.029,
+      "columns": {
+        "subaward_unique_key": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 1337
+        },
+        "prime_award_unique_key": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 1339
+        },
+        "subaward_action_date": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 177,
+          "min_date": "2020-10-06",
+          "max_date": "2023-04-27"
+        },
+        "subaward_amount": {
+          "dtype": "DECIMAL(24,3)",
+          "null_rate": 0.0,
+          "approx_distinct": 420,
+          "negative_rate": 0.0,
+          "quantiles_p05_25_50_75_95": [
+            6364.9,
+            9719.5,
+            57207.92,
+            186539.36,
+            293538.56
+          ]
+        },
+        "subawardee_uei": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 389
+        }
+      },
+      "diagnostics": {}
+    },
+    "entity_xwalk": {
+      "row_count": 1357,
+      "approx_size_mb": 0.015,
+      "columns": {
+        "source_uei": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 1240
+        },
+        "canonical_entity_id": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 775
+        },
+        "effective_from": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 2,
+          "min_date": "2019-01-01",
+          "max_date": "2022-09-16"
+        },
+        "effective_to": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 2,
+          "min_date": "2022-09-15",
+          "max_date": "9999-12-31"
+        },
+        "change_reason": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 3,
+          "value_counts_masked": {
+            "INITIAL": 1147,
+            "DUNS_TO_UEI": 108,
+            "MA_PARENT_CHANGE": 102
+          }
+        }
+      },
+      "diagnostics": {}
+    },
+    "code_master_scd": {
+      "row_count": 9,
+      "approx_size_mb": 0.001,
+      "columns": {
+        "naics_2digit": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 7,
+          "value_counts_masked": {}
+        },
+        "sector_group": {
+          "dtype": "VARCHAR",
+          "null_rate": 0.0,
+          "approx_distinct": 3,
+          "value_counts_masked": {}
+        },
+        "risk_weight": {
+          "dtype": "DECIMAL(3,2)",
+          "null_rate": 0.0,
+          "approx_distinct": 8,
+          "negative_rate": 0.0,
+          "quantiles_p05_25_50_75_95": [
+            0.92,
+            1.0,
+            1.1,
+            1.15,
+            1.29
+          ]
+        },
+        "valid_from": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 3,
+          "min_date": "2018-01-01",
+          "max_date": "2022-10-01"
+        },
+        "valid_to": {
+          "dtype": "DATE",
+          "null_rate": 0.0,
+          "approx_distinct": 3,
+          "min_date": "2021-12-31",
+          "max_date": "2099-12-31"
+        }
+      },
+      "diagnostics": {}
+    }
+  }
+}

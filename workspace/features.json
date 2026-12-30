@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "tasks": {
+    "L1": {
+      "design_approved": false,
+      "track_b_micro_fixtures": false,
+      "wap_blind_passed": false,
+      "idempotency_passed": false
+    },
+    "L2": {
+      "design_approved": false,
+      "spec_contradictions_flagged": false,
+      "track_b_micro_fixtures": false,
+      "wap_blind_passed": false
+    },
+    "L3": {
+      "design_approved": false,
+      "ccw_cloning_and_censoring": false,
+      "person_period_parity": false,
+      "face_validity_passed": false,
+      "positive_control_passed": false,
+      "wap_blind_passed": false
+    },
+    "L4": {
+      "design_approved": false,
+      "zero_regression_verified": false,
+      "wap_blind_passed": false
+    }
+  }
+}

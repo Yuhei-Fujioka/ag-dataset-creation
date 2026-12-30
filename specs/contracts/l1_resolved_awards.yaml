@@ -1,0 +1,71 @@
+table: stg_resolved_awards
+primary_key:
+  - generated_unique_award_id
+min_rows: 1
+columns:
+  generated_unique_award_id:
+    type: VARCHAR
+    not_null: true
+  canonical_entity_id:
+    type: VARCHAR
+    not_null: true
+  awarding_agency_code:
+    type: VARCHAR
+    not_null: true
+  first_action_date:
+    type: DATE
+    not_null: true
+  last_action_date:
+    type: DATE
+    not_null: true
+  span_start:
+    type: DATE
+    not_null: true
+  span_end:
+    type: DATE
+    not_null: true
+  cum_obligation:
+    type: DOUBLE
+    not_null: true
+  weighted_obligation:
+    type: DOUBLE
+    not_null: true
+  sector_group:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["SECTOR_A", "SECTOR_B", "SECTOR_C", "OTHER"]
+  pricing_group:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["FFP", "COST_PLUS", "OTHER"]
+  subaward_count:
+    type: BIGINT
+    not_null: true
+    min: 0
+  subaward_total:
+    type: DOUBLE
+    not_null: true
+  subaward_ratio:
+    type: DOUBLE
+    not_null: false
+  has_default_term:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  has_convenience_term:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  mod_count:
+    type: BIGINT
+    not_null: true
+    min: 0
+assertions:
+  - id: valid_span_order
+    severity: error
+    description: "span_start must be <= span_end for all non-quarantined awards"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE span_start > span_end"
+  - id: asof_date_ceiling
+    severity: error
+    description: "No action_date after As-of date 2023-09-30"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE last_action_date > DATE '2023-09-30'"

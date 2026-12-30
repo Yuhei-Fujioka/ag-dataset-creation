@@ -1,0 +1,13 @@
+# Composable Hook Chain Configuration (AgentScope-inspired modular checks)
+# Phase 2 ablation: comment out any single check line to measure its impact without editing code.
+
+pre_tool_checks:
+  - block_vault
+  - protect_specs_and_harness
+  - require_design
+
+post_tool_checks:
+  - lint_and_dryrun
+
+stop_checks:
+  - verify_completion_stop

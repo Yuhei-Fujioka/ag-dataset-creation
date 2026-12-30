@@ -1,0 +1,73 @@
+table: mart_tte_person_period
+primary_key:
+  - canonical_entity_id
+  - time_zero
+  - clone_arm
+  - period_idx
+min_rows: 2
+columns:
+  canonical_entity_id:
+    type: VARCHAR
+    not_null: true
+  trial_id:
+    type: VARCHAR
+    not_null: true
+  time_zero:
+    type: DATE
+    not_null: true
+  clone_arm:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["DIVERSIFY_180D", "STAY_SINGLE"]
+  period_idx:
+    type: INTEGER
+    not_null: true
+    min: 1
+    max: 13
+  period_start:
+    type: DATE
+    not_null: true
+  period_end:
+    type: DATE
+    not_null: true
+  at_risk_days:
+    type: INTEGER
+    not_null: true
+    min: 0
+    max: 30
+  diversified_in_period:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  artificial_censored_in_period:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  outcome_in_period:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  td_cum_oblig_90d:
+    type: DOUBLE
+    not_null: true
+  td_deob_count_90d:
+    type: INTEGER
+    not_null: true
+    min: 0
+  td_active_contract_count:
+    type: INTEGER
+    not_null: true
+    min: 0
+assertions:
+  - id: outcome_at_most_once_per_clone
+    severity: error
+    description: "outcome_in_period sum per clone must be <= 1"
+    violation_sql: >
+      SELECT COUNT(*) FROM (
+        SELECT canonical_entity_id, time_zero, clone_arm, SUM(outcome_in_period) AS s
+        FROM _contract_target GROUP BY 1, 2, 3 HAVING SUM(outcome_in_period) > 1
+      )
+  - id: period_order_valid
+    severity: error
+    description: "period_start must be <= period_end"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE period_start > period_end"

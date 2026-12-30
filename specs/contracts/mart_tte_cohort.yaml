@@ -1,0 +1,89 @@
+table: mart_tte_cohort
+primary_key:
+  - canonical_entity_id
+  - time_zero
+  - clone_arm
+min_rows: 2
+columns:
+  canonical_entity_id:
+    type: VARCHAR
+    not_null: true
+  trial_id:
+    type: VARCHAR
+    not_null: true
+  time_zero:
+    type: DATE
+    not_null: true
+  clone_arm:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["DIVERSIFY_180D", "STAY_SINGLE"]
+  actual_diversify_date:
+    type: DATE
+    not_null: false
+  artificial_censor_flag:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  artificial_censor_date:
+    type: DATE
+    not_null: false
+  cov_prior_oblig_180d:
+    type: DOUBLE
+    not_null: true
+  cov_deob_mild:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  cov_deob_severe:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  cov_risk_score:
+    type: DOUBLE
+    not_null: true
+    min: 0
+  cov_subaward_gt50pct:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  cov_primary_sector:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["SECTOR_A", "SECTOR_B", "SECTOR_C", "OTHER"]
+  outcome_flag:
+    type: INTEGER
+    not_null: true
+    accepted_values: [0, 1]
+  followup_end_date:
+    type: DATE
+    not_null: true
+  followup_days:
+    type: INTEGER
+    not_null: true
+    min: 0
+    max: 365
+  end_reason:
+    type: VARCHAR
+    not_null: true
+    accepted_values: ["OUTCOME", "COMPETING", "ARTIFICIAL_CENSOR", "LOSS_TO_FOLLOWUP", "ADMIN_CENSOR"]
+assertions:
+  - id: clone_pair_symmetry
+    severity: error
+    description: "Every (canonical_entity_id, time_zero) must have exactly 2 clones"
+    violation_sql: >
+      SELECT COUNT(*) FROM (
+        SELECT canonical_entity_id, time_zero, COUNT(*) AS n
+        FROM _contract_target GROUP BY 1, 2 HAVING COUNT(*) != 2
+      )
+  - id: outcome_reason_consistency
+    severity: error
+    description: "outcome_flag=1 iff end_reason='OUTCOME'"
+    violation_sql: >
+      SELECT COUNT(*) FROM _contract_target
+      WHERE (outcome_flag = 1 AND end_reason != 'OUTCOME')
+         OR (outcome_flag = 0 AND end_reason = 'OUTCOME')
+  - id: followup_date_bounds
+    severity: error
+    description: "followup_end_date must be >= time_zero"
+    violation_sql: "SELECT COUNT(*) FROM _contract_target WHERE followup_end_date < time_zero"
